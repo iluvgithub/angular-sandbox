@@ -140,6 +140,12 @@
       <version>${mockito.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.scalatest</groupId>
+      <artifactId>scalatest-shouldmatchers_${scala.binary.version}</artifactId>
+      <version>3.2.19</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
