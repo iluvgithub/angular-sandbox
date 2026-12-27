@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export interface TaskSubmitRequest {
+export interface TaskOrderRequest {
   taskDescription: string;
 }
 
@@ -13,6 +13,7 @@ export class TaskCommandService {
   constructor(private readonly http: HttpClient) {}
 
   submitTask(taskDescription: string): Observable<unknown> {
-    return this.http.post(this.submitUrl, { taskDescription } satisfies TaskSubmitRequest);
+    const request: TaskOrderRequest = { taskDescription };
+    return this.http.post(this.submitUrl, request);
   }
 }
