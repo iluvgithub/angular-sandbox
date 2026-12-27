@@ -1,0 +1,18 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface TaskSubmitRequest {
+  taskDescription: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class TaskCommandService {
+  private readonly submitUrl = '/api/tasksubmit';
+
+  constructor(private readonly http: HttpClient) {}
+
+  submitTask(taskDescription: string): Observable<unknown> {
+    return this.http.post(this.submitUrl, { taskDescription } satisfies TaskSubmitRequest);
+  }
+}

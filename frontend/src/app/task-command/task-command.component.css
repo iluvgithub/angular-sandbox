@@ -1,0 +1,62 @@
+.task-command {
+  max-width: 700px;
+  margin: 2rem auto;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+label,
+.status-grid h2 {
+  font-weight: 600;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem;
+  resize: vertical;
+  font: inherit;
+}
+
+button {
+  justify-self: start;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.status-grid {
+  margin-top: 1.5rem;
+  border: 1px solid #3b4050;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.status-grid h2 {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #3b4050;
+  font-size: 1rem;
+}
+
+.status-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.75rem 1rem;
+}
+
+.ok {
+  color: #43b581;
+}
+
+.ko {
+  color: #ed6a72;
+}

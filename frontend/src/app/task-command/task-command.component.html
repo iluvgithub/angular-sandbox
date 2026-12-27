@@ -1,0 +1,27 @@
+<main class="task-command">
+  <h1>Task Command</h1>
+
+  <form (ngSubmit)="submitTask()">
+    <label for="task-description">Task description</label>
+    <textarea
+      id="task-description"
+      name="taskDescription"
+      [(ngModel)]="taskDescription"
+      rows="5"
+      required
+    ></textarea>
+    <button type="submit" [disabled]="submitting || !taskDescription.trim()">
+      {{ submitting ? 'Submitting…' : 'Submit task' }}
+    </button>
+  </form>
+
+  <section class="status-grid" aria-labelledby="task-status-heading">
+    <h2 id="task-status-heading">Task status</h2>
+    <div class="status-row">
+      <span>Status</span>
+      <strong [class.ok]="taskStatus === 'OK'" [class.ko]="taskStatus === 'KO'">
+        {{ taskStatus ?? '—' }}
+      </strong>
+    </div>
+  </section>
+</main>
