@@ -4,8 +4,14 @@ import cats.effect._
 import cats.syntax.semigroupk._
 import com.myway.angular.sandbox.services.chat.ChatService
 import com.myway.angular.sandbox.services.grid.RandomValueGridService
-import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{ColsParam, RowsParam}
-import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUtil}
+import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{
+  ColsParam,
+  RowsParam
+}
+import com.myway.angular.sandbox.services.onoffstream.{
+  OnOffState,
+  OnOffStateUtil
+}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import fs2.concurrent.Topic
 import io.circe.syntax._
@@ -16,11 +22,15 @@ import org.http4s.dsl.io._
 import org.http4s.headers.`Content-Type`
 import org.http4s.server.middleware.CORS
 import org.http4s.server.staticcontent.resourceServiceBuilder
+import sttp.tapir._
+import sttp.tapir.json.circe._
+import sttp.tapir.server.http4s.Http4sServerInterpreter
+import sttp.tapir.swagger.bundle.SwaggerInterpreter
 
 case class Routes(
-  upperCaseService: UpperCaseService,
-  randomValueGridService: RandomValueGridService,
-  chatService: ChatService
+    upperCaseService: UpperCaseService,
+    randomValueGridService: RandomValueGridService,
+    chatService: ChatService
 ) {
 
   def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
@@ -71,24 +81,77 @@ case class Routes(
       .withAllowCredentials(false)
       .apply(routes)
 
-  /** Serves the compiled Angular assets from src/main/resources/static (classpath resource
-    * "/static"), which is populated at build time by copying frontend/dist/frontend into this
-    * module's resources.
+  /** Serves the compiled Angular assets from src/main/resources/static
+    * (classpath resource "/static"), which is populated at build time by
+    * copying frontend/dist/frontend into this module's resources.
     */
   private val staticAssetRoutes: HttpRoutes[IO] =
     resourceServiceBuilder[IO]("/static").toRoutes
 
-  /** Fallback: serve index.html for any other GET request, so Angular's client-side router works on
-    * deep links / page refreshes.
+  /** Fallback: serve index.html for any other GET request, so Angular's
+    * client-side router works on deep links / page refreshes.
     */
-  private val indexFallbackRoute: HttpRoutes[IO] = HttpRoutes.of[IO] { case req @ GET -> _ =>
-    StaticFile
-      .fromResource[IO]("/static/index.html", Some(req))
-      .getOrElseF(NotFound())
+  private val indexFallbackRoute: HttpRoutes[IO] = HttpRoutes.of[IO] {
+    case req @ GET -> _ =>
+      StaticFile
+        .fromResource[IO]("/static/index.html", Some(req))
+        .getOrElseF(NotFound())
   }
 
-  def routes(topicsMap: Map[String, Topic[IO, String]], onOffState: OnOffState): HttpRoutes[IO] =
-    corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
+  private val documentedEndpoints = List(
+    endpoint.get
+      .in("api" / "stream")
+      .in(query[Option[Int]]("rows"))
+      .in(query[Option[Int]]("cols"))
+      .out(stringBody)
+      .name("Stream random grid values (SSE)"),
+    endpoint.post
+      .in("api" / "uppercase")
+      .in(jsonBody[Map[String, String]])
+      .out(jsonBody[Map[String, String]])
+      .name("Uppercase text"),
+    endpoint.get
+      .in("api" / "health")
+      .out(jsonBody[Map[String, String]])
+      .name("Health check"),
+    endpoint.get
+      .in("api" / "chat" / path[String]("room") / "stream")
+      .out(stringBody)
+      .name("Subscribe to chat room (SSE)"),
+    endpoint.post
+      .in("api" / "chat" / "send")
+      .in(jsonBody[Map[String, String]])
+      .out(jsonBody[Map[String, String]])
+      .name("Send chat message"),
+    endpoint.get
+      .in("api" / "onstream")
+      .out(jsonBody[Map[String, String]])
+      .name("Turn stream on"),
+    endpoint.get
+      .in("api" / "offstream")
+      .out(jsonBody[Map[String, String]])
+      .name("Turn stream off"),
+    endpoint.get
+      .in("api" / "onoffstream")
+      .out(stringBody)
+      .name("Observe on/off stream (SSE)"),
+    endpoint.get
+      .in("api" / "ison")
+      .out(jsonBody[Map[String, Boolean]])
+      .name("Get stream state")
+  )
+
+  private val swaggerRoutes: HttpRoutes[IO] =
+    Http4sServerInterpreter[IO]().toRoutes(
+      SwaggerInterpreter()
+        .fromEndpoints[IO](documentedEndpoints, "Angular Sandbox API", "1.0.0")
+    )
+
+  def routes(
+      topicsMap: Map[String, Topic[IO, String]],
+      onOffState: OnOffState
+  ): HttpRoutes[IO] =
+    swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
       routesOnOff(onOffState)
     ) <+> staticAssetRoutes <+> indexFallbackRoute
 }
