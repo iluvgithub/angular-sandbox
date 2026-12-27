@@ -12,7 +12,10 @@ import org.http4s._
 import org.http4s.implicits._
 import org.mockito.{ArgumentMatchersSugar, IdiomaticMockito}
 
-class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatchersSugar {
+class RoutesTest
+    extends CatsEffectSuite
+    with IdiomaticMockito
+    with ArgumentMatchersSugar {
 
   private def buildTopics: IO[Map[String, Topic[IO, String]]] =
     List("Asterix", "Obelix")
@@ -20,24 +23,26 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
       .map(_.toMap)
 
   private def hasHeader(
-    resp: Response[IO],
-    name: String,
-    value: String
+      resp: Response[IO],
+      name: String,
+      value: String
   ): Boolean =
-    resp.headers.headers.exists(h => h.name.toString.equalsIgnoreCase(name) && h.value == value)
+    resp.headers.headers.exists(h =>
+      h.name.toString.equalsIgnoreCase(name) && h.value == value
+    )
 
   private case class Mocks(
-    upperCase: UpperCaseService,
-    grid: RandomValueGridService,
-    chat: ChatService,
-    routes: Routes,
-    onOffState: OnOffState
+      upperCase: UpperCaseService,
+      grid: RandomValueGridService,
+      chat: ChatService,
+      routes: Routes,
+      onOffState: OnOffState
   )
 
   private def newMocks(): Mocks = {
-    val upperCase  = mock[UpperCaseService]
-    val grid       = mock[RandomValueGridService]
-    val chat       = mock[ChatService]
+    val upperCase = mock[UpperCaseService]
+    val grid = mock[RandomValueGridService]
+    val chat = mock[ChatService]
     val onOffState = mock[OnOffState]
     Mocks(upperCase, grid, chat, Routes(upperCase, grid, chat), onOffState)
   }
@@ -74,13 +79,13 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
   test(
     "POST /api/uppercase delegates to UpperCaseService.respond with the same request"
   ) {
-    val m   = newMocks()
+    val m = newMocks()
     val req = Request[IO](Method.POST, uri"/api/uppercase")
     m.upperCase.respond(req) returns IO.pure(Response[IO](Status.Ok))
 
     for {
       topics <- buildTopics
-      resp   <- m.routes.routes(topics, m.onOffState).orNotFound(req)
+      resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
     } yield {
       assertEquals(resp.status, Status.Ok)
       m.upperCase.respond(req) was called
@@ -92,13 +97,13 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
   test(
     "GET /api/health returns 200 with a JSON status body, independent of any service"
   ) {
-    val m   = newMocks()
+    val m = newMocks()
     val req = Request[IO](Method.GET, uri"/api/health")
 
     for {
       topics <- buildTopics
-      resp   <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-      body   <- resp.as[String]
+      resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
+      body <- resp.as[String]
     } yield {
       assertEquals(resp.status, Status.Ok)
       assertEquals(
@@ -136,7 +141,7 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
   test(
     "POST /api/chat/send delegates to ChatService.sendMessage with the same request"
   ) {
-    val m   = newMocks()
+    val m = newMocks()
     val req = Request[IO](Method.POST, uri"/api/chat/send")
 
     for {
@@ -154,12 +159,12 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
   test(
     "an unmatched API path falls through without touching any service mock"
   ) {
-    val m   = newMocks()
+    val m = newMocks()
     val req = Request[IO](Method.GET, uri"/api/does-not-exist")
 
     for {
       topics <- buildTopics
-      _      <- m.routes.routes(topics, m.onOffState).orNotFound(req)
+      _ <- m.routes.routes(topics, m.onOffState).orNotFound(req)
     } yield {
       m.upperCase wasNever called
       m.grid wasNever called
