@@ -14,6 +14,7 @@ import com.myway.angular.sandbox.services.onoffstream.{
 }
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import fs2.concurrent.Topic
+import io.circe.generic.auto._
 import io.circe.syntax._
 import org.http4s._
 import org.http4s.circe.CirceEntityCodec.circeEntityEncoder
@@ -27,11 +28,16 @@ import sttp.tapir.json.circe._
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.bundle.SwaggerInterpreter
 
+private final case class TaskSubmitRequest(taskDescription: String)
+
 case class Routes(
     upperCaseService: UpperCaseService,
     randomValueGridService: RandomValueGridService,
     chatService: ChatService
 ) {
+  private implicit val taskSubmitRequestDecoder
+      : EntityDecoder[IO, TaskSubmitRequest] =
+    jsonOf[IO, TaskSubmitRequest]
 
   def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
@@ -75,6 +81,13 @@ case class Routes(
       case GET -> Root / "api" / "ison" =>
         state.isOn.flatMap(b => Ok(Map("status" -> b)))
     }
+
+  private val taskSubmitRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
+    case req @ POST -> Root / "api" / "tasksubmit" =>
+      req.as[TaskSubmitRequest].flatMap { _ =>
+        Ok(Map("status" -> "accepted").asJson)
+      }
+  }
 
   private def corsRoutes(routes: HttpRoutes[IO]): HttpRoutes[IO] =
     CORS.policy.withAllowOriginAll
@@ -138,7 +151,12 @@ case class Routes(
     endpoint.get
       .in("api" / "ison")
       .out(jsonBody[Map[String, Boolean]])
-      .name("Get stream state")
+      .name("Get stream state"),
+    endpoint.post
+      .in("api" / "tasksubmit")
+      .in(jsonBody[Map[String, String]])
+      .out(jsonBody[Map[String, String]])
+      .name("Submit task")
   )
 
   private val swaggerRoutes: HttpRoutes[IO] =
@@ -153,5 +171,7 @@ case class Routes(
   ): HttpRoutes[IO] =
     swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
       routesOnOff(onOffState)
+    ) <+> corsRoutes(
+      taskSubmitRoutes
     ) <+> staticAssetRoutes <+> indexFallbackRoute
 }
