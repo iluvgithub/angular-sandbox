@@ -75,7 +75,7 @@ class IoJobFactorySpec extends CatsEffectSuite with Matchers:
         waiter       <- factory.await(running).start
         _            <- IO.sleep(3.second)
         taskStarted1 <- started.get
-        _            <- running.fiber.cancel
+        _            <- factory.cancel(running)
         completed    <- waiter.joinWithNever
         taskFinished <- finished.get
       yield (taskStarted0, taskStarted1, completed, taskFinished)

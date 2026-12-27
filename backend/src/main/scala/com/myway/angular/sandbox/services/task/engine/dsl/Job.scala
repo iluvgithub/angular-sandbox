@@ -22,3 +22,5 @@ trait JobFactory[F[_]]:
   def start(scheduled: Scheduled[F]): F[Running[F]]
 
   def await(running: Running[F]): F[Completed[F]]
+
+  def cancel(running: Running[F]): F[Unit]

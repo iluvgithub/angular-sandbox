@@ -22,3 +22,6 @@ object IoJobFactory extends JobFactory[IO]:
 
   override def await(running: Running[IO]): IO[Completed[IO]] =
     running.exitCase.get.map(exitCase => Completed(running.id, exitCase))
+
+  override def cancel(running: Running[IO]): IO[Unit] =
+    running.fiber.cancel
