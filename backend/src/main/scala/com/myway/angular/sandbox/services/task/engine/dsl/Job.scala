@@ -14,19 +14,3 @@ case class Running[F[_]](
   exitCase: Deferred[F, Outcome[F, Throwable, Unit]]
 ) extends Job[F]
 case class Completed[F[_]](id: JobId, exitCase: Outcome[F, Throwable, Unit]) extends Job[F]
-
-trait TaskStarter[F[_]]:
-  def start(
-    fa: F[Unit],
-    finalizer: Outcome[F, Throwable, Unit] => F[Unit]
-  ): F[Fiber[F, Throwable, Unit]]
-
-trait JobFactory[F[_]]:
-
-  def create[A](task: F[A]): F[Scheduled[F]]
-
-  def start(scheduled: Scheduled[F]): F[Running[F]]
-
-  def await(running: Running[F]): F[Completed[F]]
-
-  def cancel(running: Running[F]): F[Unit]
