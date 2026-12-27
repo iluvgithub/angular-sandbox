@@ -1,6 +1,6 @@
 package com.myway.angular.sandbox.services.task.engine.dsl
 
-import cats.effect.{Deferred, Fiber, Outcome, Ref}
+import cats.effect.{Deferred, Fiber, IO, Outcome}
 
 import java.util.UUID
 
@@ -15,6 +15,12 @@ case class Running[F[_]](
 ) extends Job[F]
 case class Completed[F[_]](id: JobId, exitCase: Outcome[F, Throwable, Unit]) extends Job[F]
 
+trait TaskStarter[F[_]]:
+  def start(
+    fa: F[Unit],
+    finalizer: Outcome[F, Throwable, Unit] => F[Unit]
+  ): F[Fiber[F, Throwable, Unit]]
+
 trait JobFactory[F[_]]:
 
   def create[A](task: F[A]): F[Scheduled[F]]
@@ -24,3 +30,10 @@ trait JobFactory[F[_]]:
   def await(running: Running[F]): F[Completed[F]]
 
   def cancel(running: Running[F]): F[Unit]
+
+trait StateJob[F[_]]:
+  def enqueue(job: Scheduled[F]): StateJob[F]
+  def dequeue: (StateJob[F], Option[Scheduled[F]])
+  def addRunning(job: Running[F]): StateJob[F]
+  def removeRunning(job: Running[F]): StateJob[F]
+  def complete(job: Completed[F]): StateJob[F]
