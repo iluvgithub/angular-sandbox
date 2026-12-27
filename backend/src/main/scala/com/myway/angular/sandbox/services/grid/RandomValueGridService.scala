@@ -10,11 +10,9 @@ import org.http4s.{ServerSentEvent, _}
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import scala.util.Random
 
-trait RandomValueGridService {
+trait RandomValueGridService:
 
   def respond(optRows: Option[Int], optCols: Option[Int]): IO[Response[IO]]
-
-}
 
 object RandomValueGridServiceInstance extends RandomValueGridService {
 

@@ -12,20 +12,18 @@ import scala.concurrent.duration._
 
 final case class StreamTick(tick: Long, timestamp: String, streaming: Boolean)
 
-trait OnOffState {
+trait OnOffState:
   def dataStream: Stream[IO, StreamTick]
   def turnOn: IO[Unit]
   def turnOff: IO[Unit]
   def isOn: IO[String]
-}
-
 final class OnOffStateImpl(
   streamingFlag: SignallingRef[
     IO,
     Boolean
   ], // <-- must be SignallingRef, not Ref
   tickCounter: Ref[IO, Long]
-) extends OnOffState {
+) extends OnOffState:
 
   override def turnOn: IO[Unit] =
     IO.println("turn on") >> streamingFlag.set(true)
@@ -45,7 +43,6 @@ final class OnOffStateImpl(
 
   override def isOn: IO[String] =
     streamingFlag.get.map(b => if (b) "on" else "off")
-}
 
 object OnOffState {
   def create: IO[OnOffState] =

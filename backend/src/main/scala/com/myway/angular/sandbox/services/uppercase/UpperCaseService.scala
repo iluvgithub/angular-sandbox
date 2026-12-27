@@ -8,10 +8,9 @@ import org.http4s._
 import org.http4s.circe._
 import org.http4s.dsl.Http4sDsl
 
-trait UpperCaseService {
+trait UpperCaseService:
 
   def respond[F[_]: Concurrent](req: Request[F]): F[Response[F]]
-}
 object UpperCaseServiceInstance extends UpperCaseService {
 
   final case class UppercaseRequest(text: String)

@@ -6,7 +6,7 @@ import munit.CatsEffectSuite
 
 import scala.concurrent.duration._
 
-class OnOffStateImplSpec extends CatsEffectSuite {
+class OnOffStateImplSpec extends CatsEffectSuite:
 
   test("dataStream emits nothing while off") {
     val program =
@@ -140,4 +140,3 @@ class OnOffStateImplSpec extends CatsEffectSuite {
       // `.results` API instead of `.executeEmbed`, which also exposes elapsed simulated time.
     }
   }
-}

@@ -9,7 +9,7 @@ import org.http4s._
 import org.http4s.circe._
 import org.http4s.dsl.io._
 
-trait ChatService {
+trait ChatService:
 
   def sendMessage(
     topics: Map[String, Topic[IO, String]],
@@ -20,7 +20,6 @@ trait ChatService {
     topics: Map[String, Topic[IO, String]],
     room: String
   ): IO[Response[IO]]
-}
 object ChatServiceInstance extends ChatService {
 
   // The only two known chatrooms. Extend this list to add more rooms.

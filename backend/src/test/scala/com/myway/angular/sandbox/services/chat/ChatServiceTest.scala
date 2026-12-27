@@ -10,7 +10,7 @@ import org.http4s.implicits._
 
 import scala.concurrent.duration._
 
-class ChatServiceTest extends CatsEffectSuite {
+class ChatServiceTest extends CatsEffectSuite:
 
   val chatService = ChatServiceInstance
   import org.http4s.circe.CirceEntityCodec._
@@ -179,4 +179,3 @@ class ChatServiceTest extends CatsEffectSuite {
       assertEquals(status, Status.Ok)
     }
   }
-}

@@ -10,7 +10,7 @@ import org.http4s.{MediaType, Status, Uri}
 
 import scala.concurrent.duration._
 
-class RandomValueGridServiceTest extends CatsEffectSuite {
+class RandomValueGridServiceTest extends CatsEffectSuite:
 
   private val randomValueGridService = RandomValueGridServiceInstance
 
@@ -139,4 +139,3 @@ class RandomValueGridServiceTest extends CatsEffectSuite {
         fail(s"query params did not match RowsParam +& ColsParam: $other")
     }
   }
-}

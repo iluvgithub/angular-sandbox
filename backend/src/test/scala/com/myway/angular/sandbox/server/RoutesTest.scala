@@ -12,7 +12,7 @@ import org.http4s.*
 import org.http4s.implicits.*
 import org.mockito.{ArgumentMatchersSugar, IdiomaticMockito}
 
-class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatchersSugar {
+class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatchersSugar:
 
   private def buildTopics: IO[Map[String, Topic[IO, String]]] =
     List("Asterix", "Obelix")
@@ -168,5 +168,3 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
       m.chat wasNever called
     }
   }
-
-}
