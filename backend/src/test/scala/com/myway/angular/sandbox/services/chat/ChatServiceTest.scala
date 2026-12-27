@@ -38,7 +38,7 @@ class ChatServiceTest extends CatsEffectSuite {
     "sendMessage cross-posts the same broadcast to both the target room and its sibling"
   ) {
     val program =
-      for {
+      for
         topics <- chatService.buildTopics
         asterixSub <- topics("Asterix")
           .subscribe(maxQueued = 16)
@@ -62,7 +62,7 @@ class ChatServiceTest extends CatsEffectSuite {
         _ = assertEquals(resp.status, Status.Ok)
         asterixMsg <- asterixSub.joinWithNever
         obelixMsg  <- obelixSub.joinWithNever
-      } yield (asterixMsg, obelixMsg)
+      yield (asterixMsg, obelixMsg)
 
     TestControl.executeEmbed(program).map { case (asterixMsg, obelixMsg) =>
       val expected = broadcastJson("alice", "hello")
@@ -83,7 +83,7 @@ class ChatServiceTest extends CatsEffectSuite {
     "sendMessage returns 404 for an unknown room, but still leaks the message into Asterix (bug)"
   ) {
     val program =
-      for {
+      for
         topics <- chatService.buildTopics
         asterixSub <- topics("Asterix")
           .subscribe(maxQueued = 16)
@@ -98,7 +98,7 @@ class ChatServiceTest extends CatsEffectSuite {
         )
         _ = assertEquals(resp.status, Status.NotFound)
         leaked <- asterixSub.joinWithNever
-      } yield leaked
+      yield leaked
 
     TestControl.executeEmbed(program).map { leaked =>
       assertEquals(leaked, broadcastJson("bob", "leaked message"))
@@ -111,7 +111,7 @@ class ChatServiceTest extends CatsEffectSuite {
     "subscribe(\"Asterix\") actually streams messages published to Obelix, not Asterix (cross-wired)"
   ) {
     val program =
-      for {
+      for
         topics <- chatService.buildTopics
         resp   <- chatService.subscribe(topics, "Asterix")
         _ = assertEquals(resp.status, Status.Ok)
@@ -124,7 +124,7 @@ class ChatServiceTest extends CatsEffectSuite {
         _    <- IO.sleep(50.millis)
         _    <- topics("Obelix").publish1(broadcastJson("carol", "hi from obelix"))
         body <- bodyFiber.joinWithNever
-      } yield body
+      yield body
 
     TestControl.executeEmbed(program).map { body =>
       assert(
@@ -138,7 +138,7 @@ class ChatServiceTest extends CatsEffectSuite {
     "subscribe(\"Obelix\") streams messages published to Asterix (cross-wired, symmetric case)"
   ) {
     val program =
-      for {
+      for
         topics <- chatService.buildTopics
         resp   <- chatService.subscribe(topics, "Obelix")
         _ = assertEquals(resp.status, Status.Ok)
@@ -153,7 +153,7 @@ class ChatServiceTest extends CatsEffectSuite {
           broadcastJson("dave", "hi from asterix")
         )
         body <- bodyFiber.joinWithNever
-      } yield body
+      yield body
 
     TestControl.executeEmbed(program).map { body =>
       assert(
@@ -167,10 +167,10 @@ class ChatServiceTest extends CatsEffectSuite {
     "subscribe never returns 404, even for an unrecognized room (consequence of the otherRoom bug)"
   ) {
     val program =
-      for {
+      for
         topics <- chatService.buildTopics
         resp   <- chatService.subscribe(topics, "NoSuchRoom")
-      } yield resp.status
+      yield resp.status
 
     TestControl.executeEmbed(program).map { status =>
       // Documents the current, arguably-wrong contract: because otherRoom("NoSuchRoom")

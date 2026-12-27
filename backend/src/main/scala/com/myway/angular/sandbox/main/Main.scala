@@ -10,13 +10,13 @@ import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.implicits._
 import org.http4s.server.middleware.Logger
 
-object Main extends IOApp.Simple {
+object Main extends IOApp.Simple:
 
   private val port: Port =
     Port.fromString(sys.env.getOrElse("PORT", "8080")).getOrElse(port"8080")
 
   val run: IO[Unit] =
-    for {
+    for
       topics     <- ChatServiceInstance.buildTopics
       onOffState <- OnOffState.create
       _ <- EmberServerBuilder
@@ -34,6 +34,4 @@ object Main extends IOApp.Simple {
         )
         .build
         .useForever
-    } yield ()
-
-}
+    yield ()

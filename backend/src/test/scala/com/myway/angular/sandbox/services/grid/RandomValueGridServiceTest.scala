@@ -74,11 +74,11 @@ class RandomValueGridServiceTest extends CatsEffectSuite {
 
   test("randomCellStream paces emissions roughly Period apart") {
     val program: IO[FiniteDuration] =
-      for {
+      for
         start <- IO.monotonic
         _     <- randomValueGridService.randomCellStream(1, 1).take(4).compile.drain
         end   <- IO.monotonic
-      } yield end - start
+      yield end - start
 
     // Runs under TestControl's simulated clock, so this resolves instantly in
     // wall-clock time even though 4 * Period of *virtual* time elapses.

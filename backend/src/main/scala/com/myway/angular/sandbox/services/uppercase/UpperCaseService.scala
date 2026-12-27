@@ -24,12 +24,12 @@ object UpperCaseServiceInstance extends UpperCaseService {
     val dsl = Http4sDsl[F]
     import dsl._
 
-    for {
+    for
       body <- req.as[UppercaseRequest]
       input  = body.text
       output = callService(input)
       resp <- Ok(UppercaseResponse(output).asJson)
-    } yield resp
+    yield resp
   }
 
   private def callService(input: String): String = input.toUpperCase

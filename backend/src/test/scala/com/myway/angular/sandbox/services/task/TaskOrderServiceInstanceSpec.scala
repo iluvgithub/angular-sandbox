@@ -15,10 +15,10 @@ class TaskOrderServiceInstanceSpec extends CatsEffectSuite with Matchers {
     val request = Request[IO](Method.POST, uri"/api/tasksubmit")
       .withEntity(TaskOrderRequest("Prepare the release"))
 
-    for {
+    for
       response <- TaskOrderServiceInstance.respond(request)
       body     <- response.as[TaskOrderResponse]
-    } yield {
+    yield {
       response.status shouldBe Status.Ok
       response.contentType.map(_.mediaType) shouldBe Some(
         MediaType.application.json

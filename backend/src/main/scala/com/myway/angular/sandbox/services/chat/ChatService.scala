@@ -41,7 +41,7 @@ object ChatServiceInstance extends ChatService {
     topics: Map[String, Topic[IO, String]],
     req: Request[IO]
   ): IO[Response[IO]] =
-    for {
+    for
       msg <- req.as[ChatMessage]
       room        = msg.room
       optOther    = otherRoom(room)
@@ -59,7 +59,7 @@ object ChatServiceInstance extends ChatService {
         case None =>
           NotFound(s"""{"error":"Unknown chat room: $room"}""")
       }
-    } yield resp
+    yield resp
 
   private def publishInTopic(
     sender: String,
@@ -72,10 +72,10 @@ object ChatServiceInstance extends ChatService {
     room: String
   ): IO[Response[IO]] =
     (
-      for {
+      for
         otherRoom  <- otherRoom(room)
         otherTopic <- topics.get(otherRoom)
-      } yield otherTopic
+      yield otherTopic
     ) match {
       case Some(otherTopic) =>
         Ok(

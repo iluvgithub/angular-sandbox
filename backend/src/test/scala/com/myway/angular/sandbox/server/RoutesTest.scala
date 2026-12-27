@@ -50,11 +50,11 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val m = newMocks()
     m.grid.respond(Some(5), Some(3)) returns IO.pure(Response[IO](Status.Ok))
 
-    for {
+    for
       topics <- buildTopics
       req = Request[IO](Method.GET, uri"/api/stream?rows=5&cols=3")
       resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield {
+    yield {
       assertEquals(resp.status, Status.Ok)
       m.grid.respond(Some(5), Some(3)) was called
       m.upperCase wasNever called
@@ -66,11 +66,11 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val m = newMocks()
     m.grid.respond(None, None) returns IO.pure(Response[IO](Status.Ok))
 
-    for {
+    for
       topics <- buildTopics
       req = Request[IO](Method.GET, uri"/api/stream")
       _ <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield m.grid.respond(None, None) was called
+    yield m.grid.respond(None, None) was called
   }
 
   test(
@@ -80,10 +80,10 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val req = Request[IO](Method.POST, uri"/api/uppercase")
     m.upperCase.respond(req) returns IO.pure(Response[IO](Status.Ok))
 
-    for {
+    for
       topics <- buildTopics
       resp   <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield {
+    yield {
       assertEquals(resp.status, Status.Ok)
       m.upperCase.respond(req) was called
       m.grid wasNever called
@@ -97,11 +97,11 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val m   = newMocks()
     val req = Request[IO](Method.GET, uri"/api/health")
 
-    for {
+    for
       topics <- buildTopics
       resp   <- m.routes.routes(topics, m.onOffState).orNotFound(req)
       body   <- resp.as[String]
-    } yield {
+    yield {
       assertEquals(resp.status, Status.Ok)
       assertEquals(
         resp.contentType.map(_.mediaType),
@@ -122,14 +122,14 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
   ) {
     val m = newMocks()
 
-    for {
+    for
       topics <- buildTopics
       _ = m.chat.subscribe(topics, "Asterix") returns IO.pure(
         Response[IO](Status.Ok)
       )
       req = Request[IO](Method.GET, uri"/api/chat/Asterix/stream")
       resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield {
+    yield {
       assertEquals(resp.status, Status.Ok)
       m.chat.subscribe(topics, "Asterix") was called
     }
@@ -141,13 +141,13 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val m   = newMocks()
     val req = Request[IO](Method.POST, uri"/api/chat/send")
 
-    for {
+    for
       topics <- buildTopics
       _ = m.chat.sendMessage(topics, req) returns IO.pure(
         Response[IO](Status.Ok)
       )
       resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield {
+    yield {
       assertEquals(resp.status, Status.Ok)
       m.chat.sendMessage(topics, req) was called
     }
@@ -159,10 +159,10 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val m   = newMocks()
     val req = Request[IO](Method.GET, uri"/api/does-not-exist")
 
-    for {
+    for
       topics <- buildTopics
       _      <- m.routes.routes(topics, m.onOffState).orNotFound(req)
-    } yield {
+    yield {
       m.upperCase wasNever called
       m.grid wasNever called
       m.chat wasNever called

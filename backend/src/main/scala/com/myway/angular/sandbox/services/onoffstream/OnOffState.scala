@@ -49,12 +49,12 @@ final class OnOffStateImpl(
 
 object OnOffState {
   def create: IO[OnOffState] =
-    for {
+    for
       flag <- SignallingRef.of[IO, Boolean](
         true
       ) // <-- must be SignallingRef.of, not Ref.of
       counter <- Ref.of[IO, Long](0L)
-    } yield new OnOffStateImpl(flag, counter)
+    yield new OnOffStateImpl(flag, counter)
 }
 
 object OnOffStateUtil {
