@@ -13,6 +13,11 @@ import com.myway.angular.sandbox.services.onoffstream.{
   OnOffStateUtil
 }
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
+import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
+import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance.{
+  TaskOrderRequest,
+  TaskOrderResponse
+}
 import fs2.concurrent.Topic
 import io.circe.generic.auto._
 import io.circe.syntax._
@@ -24,21 +29,16 @@ import org.http4s.headers.`Content-Type`
 import org.http4s.server.middleware.CORS
 import org.http4s.server.staticcontent.resourceServiceBuilder
 import sttp.tapir._
+import sttp.tapir.generic.auto._
 import sttp.tapir.json.circe._
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.bundle.SwaggerInterpreter
-
-private final case class TaskSubmitRequest(taskDescription: String)
 
 case class Routes(
     upperCaseService: UpperCaseService,
     randomValueGridService: RandomValueGridService,
     chatService: ChatService
 ) {
-  private implicit val taskSubmitRequestDecoder
-      : EntityDecoder[IO, TaskSubmitRequest] =
-    jsonOf[IO, TaskSubmitRequest]
-
   def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
 
@@ -84,9 +84,7 @@ case class Routes(
 
   private val taskSubmitRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
     case req @ POST -> Root / "api" / "tasksubmit" =>
-      req.as[TaskSubmitRequest].flatMap { _ =>
-        Ok(Map("status" -> "accepted").asJson)
-      }
+      TaskOrderServiceInstance.respond(req)
   }
 
   private def corsRoutes(routes: HttpRoutes[IO]): HttpRoutes[IO] =
@@ -154,8 +152,8 @@ case class Routes(
       .name("Get stream state"),
     endpoint.post
       .in("api" / "tasksubmit")
-      .in(jsonBody[Map[String, String]])
-      .out(jsonBody[Map[String, String]])
+      .in(jsonBody[TaskOrderRequest])
+      .out(jsonBody[TaskOrderResponse])
       .name("Submit task")
   )
 
