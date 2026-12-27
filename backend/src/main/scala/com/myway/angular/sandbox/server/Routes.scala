@@ -4,20 +4,11 @@ import cats.effect._
 import cats.syntax.semigroupk._
 import com.myway.angular.sandbox.services.chat.ChatService
 import com.myway.angular.sandbox.services.grid.RandomValueGridService
-import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{
-  ColsParam,
-  RowsParam
-}
-import com.myway.angular.sandbox.services.onoffstream.{
-  OnOffState,
-  OnOffStateUtil
-}
+import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{ColsParam, RowsParam}
+import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUtil}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
-import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance.{
-  TaskOrderRequest,
-  TaskOrderResponse
-}
+import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance.{TaskOrderRequest, TaskOrderResponse}
 import fs2.concurrent.Topic
 import io.circe.generic.auto._
 import io.circe.syntax._
@@ -35,10 +26,10 @@ import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.bundle.SwaggerInterpreter
 
 case class Routes(
-    upperCaseService: UpperCaseService,
-    randomValueGridService: RandomValueGridService,
-    chatService: ChatService
-) {
+  upperCaseService: UpperCaseService,
+  randomValueGridService: RandomValueGridService,
+  chatService: ChatService
+):
   def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
 
@@ -92,21 +83,20 @@ case class Routes(
       .withAllowCredentials(false)
       .apply(routes)
 
-  /** Serves the compiled Angular assets from src/main/resources/static
-    * (classpath resource "/static"), which is populated at build time by
-    * copying frontend/dist/frontend into this module's resources.
+  /** Serves the compiled Angular assets from src/main/resources/static (classpath resource
+    * "/static"), which is populated at build time by copying frontend/dist/frontend into this
+    * module's resources.
     */
   private val staticAssetRoutes: HttpRoutes[IO] =
     resourceServiceBuilder[IO]("/static").toRoutes
 
-  /** Fallback: serve index.html for any other GET request, so Angular's
-    * client-side router works on deep links / page refreshes.
+  /** Fallback: serve index.html for any other GET request, so Angular's client-side router works on
+    * deep links / page refreshes.
     */
-  private val indexFallbackRoute: HttpRoutes[IO] = HttpRoutes.of[IO] {
-    case req @ GET -> _ =>
-      StaticFile
-        .fromResource[IO]("/static/index.html", Some(req))
-        .getOrElseF(NotFound())
+  private val indexFallbackRoute: HttpRoutes[IO] = HttpRoutes.of[IO] { case req @ GET -> _ =>
+    StaticFile
+      .fromResource[IO]("/static/index.html", Some(req))
+      .getOrElseF(NotFound())
   }
 
   private val documentedEndpoints = List(
@@ -164,12 +154,11 @@ case class Routes(
     )
 
   def routes(
-      topicsMap: Map[String, Topic[IO, String]],
-      onOffState: OnOffState
+    topicsMap: Map[String, Topic[IO, String]],
+    onOffState: OnOffState
   ): HttpRoutes[IO] =
     swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
       routesOnOff(onOffState)
     ) <+> corsRoutes(
       taskSubmitRoutes
     ) <+> staticAssetRoutes <+> indexFallbackRoute
-}

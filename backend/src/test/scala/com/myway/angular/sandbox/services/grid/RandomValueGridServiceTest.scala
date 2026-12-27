@@ -76,8 +76,8 @@ class RandomValueGridServiceTest extends CatsEffectSuite {
     val program: IO[FiniteDuration] =
       for {
         start <- IO.monotonic
-        _ <- randomValueGridService.randomCellStream(1, 1).take(4).compile.drain
-        end <- IO.monotonic
+        _     <- randomValueGridService.randomCellStream(1, 1).take(4).compile.drain
+        end   <- IO.monotonic
       } yield end - start
 
     // Runs under TestControl's simulated clock, so this resolves instantly in

@@ -14,18 +14,19 @@
   <packaging>jar</packaging>
 
   <properties>
-    <scala.version>2.13.14</scala.version>
-    <scala.binary.version>2.13</scala.binary.version>
+    <scala.version>3.3.8</scala.version>
+    <scala.binary.version>3</scala.binary.version>
     <http4s.version>0.23.31</http4s.version>
-    <cats.effect.version>3.6.3</cats.effect.version>
+    <cats.effect.version>3.7.1</cats.effect.version>
     <fs2.version>3.12.2</fs2.version>
     <ip4s.version>3.4.0</ip4s.version>
-    <circe.version>0.14.9</circe.version>
+    <circe.version>0.14.12</circe.version>
     <logback.version>1.4.14</logback.version>
     <munit.version>1.0.0</munit.version>
     <munit.cats.effect.version>2.0.0</munit.cats.effect.version>
     <main.class>com.myway.angular.sandbox.main.Main</main.class>
-    <mockito.version>1.17.37</mockito.version>
+    <mockito.version>2.2.3</mockito.version>
+    <mockito.core.version>5.23.0</mockito.core.version>
     <spotless.version>3.8.0</spotless.version>
     <tapir.version>1.11.25</tapir.version>
   </properties>
@@ -33,7 +34,7 @@
   <dependencies>
     <dependency>
       <groupId>org.scala-lang</groupId>
-      <artifactId>scala-library</artifactId>
+      <artifactId>scala3-library_${scala.binary.version}</artifactId>
       <version>${scala.version}</version>
     </dependency>
 
@@ -170,6 +171,21 @@
         </configuration>
       </plugin>
 
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+        <configuration>
+          <argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.core.version}/mockito-core-${mockito.core.version}.jar</argLine>
+          <forkedProcessTimeoutInSeconds>60</forkedProcessTimeoutInSeconds>
+          <forkedProcessExitTimeoutInSeconds>10</forkedProcessExitTimeoutInSeconds>
+          <includes>
+            <include>**/*Test.java</include>
+            <include>**/*Spec.java</include>
+          </includes>
+        </configuration>
+      </plugin>
+
       <!-- Copy the compiled Angular app (built by the frontend module) into
            this module's classpath resources so http4s can serve it as static files -->
       <plugin>
@@ -236,7 +252,9 @@
             </includes>
             <!-- Use scalafmt (recommended for Scala) -->
             <scalafmt>
-              <version>3.8.3</version> <!-- or latest compatible -->
+              <version>3.8.2</version>
+              <file>${project.parent.basedir}/.scalafmt.conf</file>
+              <scalaMajorVersion>2.13</scalaMajorVersion>
             </scalafmt>
           </scala>
         </configuration>

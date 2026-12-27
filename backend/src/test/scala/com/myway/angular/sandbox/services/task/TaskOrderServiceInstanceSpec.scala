@@ -17,7 +17,7 @@ class TaskOrderServiceInstanceSpec extends CatsEffectSuite with Matchers {
 
     for {
       response <- TaskOrderServiceInstance.respond(request)
-      body <- response.as[TaskOrderResponse]
+      body     <- response.as[TaskOrderResponse]
     } yield {
       response.status shouldBe Status.Ok
       response.contentType.map(_.mediaType) shouldBe Some(

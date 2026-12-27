@@ -20,11 +20,11 @@ trait OnOffState {
 }
 
 final class OnOffStateImpl(
-    streamingFlag: SignallingRef[
-      IO,
-      Boolean
-    ], // <-- must be SignallingRef, not Ref
-    tickCounter: Ref[IO, Long]
+  streamingFlag: SignallingRef[
+    IO,
+    Boolean
+  ], // <-- must be SignallingRef, not Ref
+  tickCounter: Ref[IO, Long]
 ) extends OnOffState {
 
   override def turnOn: IO[Unit] =

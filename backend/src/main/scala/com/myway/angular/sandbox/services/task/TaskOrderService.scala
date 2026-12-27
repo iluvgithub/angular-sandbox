@@ -16,8 +16,7 @@ object TaskOrderServiceInstance extends TaskOrderService {
   final case class TaskOrderRequest(taskDescription: String)
   final case class TaskOrderResponse(status: String)
 
-  implicit def taskOrderRequestDecoder[F[_]: Concurrent]
-      : EntityDecoder[F, TaskOrderRequest] =
+  implicit def taskOrderRequestDecoder[F[_]: Concurrent]: EntityDecoder[F, TaskOrderRequest] =
     jsonOf[F, TaskOrderRequest]
 
   override def respond[F[_]: Concurrent](req: Request[F]): F[Response[F]] = {

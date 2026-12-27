@@ -15,9 +15,9 @@ class ChatServiceTest extends CatsEffectSuite {
   val chatService = ChatServiceInstance
   import org.http4s.circe.CirceEntityCodec._
   private def sendRequest(
-      room: String,
-      sender: String,
-      text: String
+    room: String,
+    sender: String,
+    text: String
   ): Request[IO] =
     Request[IO](Method.POST, uri"/api/chat/send")
       .withEntity(chatService.ChatMessage(room, sender, text))
@@ -61,7 +61,7 @@ class ChatServiceTest extends CatsEffectSuite {
         )
         _ = assertEquals(resp.status, Status.Ok)
         asterixMsg <- asterixSub.joinWithNever
-        obelixMsg <- obelixSub.joinWithNever
+        obelixMsg  <- obelixSub.joinWithNever
       } yield (asterixMsg, obelixMsg)
 
     TestControl.executeEmbed(program).map { case (asterixMsg, obelixMsg) =>
@@ -113,7 +113,7 @@ class ChatServiceTest extends CatsEffectSuite {
     val program =
       for {
         topics <- chatService.buildTopics
-        resp <- chatService.subscribe(topics, "Asterix")
+        resp   <- chatService.subscribe(topics, "Asterix")
         _ = assertEquals(resp.status, Status.Ok)
         bodyFiber <- resp.body
           .through(fs2.text.utf8.decode)
@@ -121,8 +121,8 @@ class ChatServiceTest extends CatsEffectSuite {
           .compile
           .string
           .start
-        _ <- IO.sleep(50.millis)
-        _ <- topics("Obelix").publish1(broadcastJson("carol", "hi from obelix"))
+        _    <- IO.sleep(50.millis)
+        _    <- topics("Obelix").publish1(broadcastJson("carol", "hi from obelix"))
         body <- bodyFiber.joinWithNever
       } yield body
 
@@ -140,7 +140,7 @@ class ChatServiceTest extends CatsEffectSuite {
     val program =
       for {
         topics <- chatService.buildTopics
-        resp <- chatService.subscribe(topics, "Obelix")
+        resp   <- chatService.subscribe(topics, "Obelix")
         _ = assertEquals(resp.status, Status.Ok)
         bodyFiber <- resp.body
           .through(fs2.text.utf8.decode)
@@ -169,7 +169,7 @@ class ChatServiceTest extends CatsEffectSuite {
     val program =
       for {
         topics <- chatService.buildTopics
-        resp <- chatService.subscribe(topics, "NoSuchRoom")
+        resp   <- chatService.subscribe(topics, "NoSuchRoom")
       } yield resp.status
 
     TestControl.executeEmbed(program).map { status =>

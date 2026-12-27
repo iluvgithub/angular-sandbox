@@ -12,13 +12,13 @@ import org.http4s.dsl.io._
 trait ChatService {
 
   def sendMessage(
-      topics: Map[String, Topic[IO, String]],
-      req: Request[IO]
+    topics: Map[String, Topic[IO, String]],
+    req: Request[IO]
   ): IO[Response[IO]]
 
   def subscribe(
-      topics: Map[String, Topic[IO, String]],
-      room: String
+    topics: Map[String, Topic[IO, String]],
+    room: String
   ): IO[Response[IO]]
 }
 object ChatServiceInstance extends ChatService {
@@ -38,15 +38,15 @@ object ChatServiceInstance extends ChatService {
     Rooms.traverse(room => Topic[IO, String].map(room -> _)).map(_.toMap)
 
   override def sendMessage(
-      topics: Map[String, Topic[IO, String]],
-      req: Request[IO]
+    topics: Map[String, Topic[IO, String]],
+    req: Request[IO]
   ): IO[Response[IO]] =
     for {
       msg <- req.as[ChatMessage]
-      room = msg.room
-      optOther = otherRoom(room)
+      room        = msg.room
+      optOther    = otherRoom(room)
       messageText = msg.text
-      sender = msg.sender
+      sender      = msg.sender
       _ <- optOther
         .flatMap(topics.get)
         .map(publishInTopic(sender, messageText))
@@ -62,18 +62,18 @@ object ChatServiceInstance extends ChatService {
     } yield resp
 
   private def publishInTopic(
-      sender: String,
-      messageText: String
+    sender: String,
+    messageText: String
   ): Topic[IO, String] => IO[Either[Topic.Closed, Unit]] =
     _.publish1(ChatBroadcast(sender, messageText).asJson.noSpaces)
 
   override def subscribe(
-      topics: Map[String, Topic[IO, String]],
-      room: String
+    topics: Map[String, Topic[IO, String]],
+    room: String
   ): IO[Response[IO]] =
     (
       for {
-        otherRoom <- otherRoom(room)
+        otherRoom  <- otherRoom(room)
         otherTopic <- topics.get(otherRoom)
       } yield otherTopic
     ) match {

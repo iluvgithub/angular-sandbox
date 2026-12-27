@@ -11,7 +11,7 @@ class OnOffStateImplSpec extends CatsEffectSuite {
   test("dataStream emits nothing while off") {
     val program = for {
       state <- OnOffState.create
-      _ <- state.turnOff
+      _     <- state.turnOff
       ticks <- state.dataStream
         .interruptAfter(3.seconds)
         .compile
@@ -25,12 +25,12 @@ class OnOffStateImplSpec extends CatsEffectSuite {
 
   test("dataStream emits ticks once turned on") {
     val program = for {
-      state <- OnOffState.create
+      state      <- OnOffState.create
       ticksFiber <- state.dataStream.take(2).compile.toList.start
       _ <- IO.sleep(
         1.millis
       ) // yield so the stream subscribes before turnOn, simulated time so this is free
-      _ <- state.turnOn
+      _     <- state.turnOn
       ticks <- ticksFiber.joinWithNever
     } yield ticks
 
@@ -47,7 +47,7 @@ class OnOffStateImplSpec extends CatsEffectSuite {
       _ <- IO.sleep(
         10.seconds
       ) // well beyond several 2s intervals, but stream stays OFF
-      _ <- state.turnOn
+      _    <- state.turnOn
       tick <- fiber.joinWithNever
     } yield tick
 
@@ -62,7 +62,7 @@ class OnOffStateImplSpec extends CatsEffectSuite {
   test("turning off stops further ticks from being emitted") {
     val program = for {
       state <- OnOffState.create
-      _ <- state.turnOn
+      _     <- state.turnOn
       ticks <- state.dataStream
         .evalTap(_ => state.turnOff)
         .take(1)
@@ -79,13 +79,13 @@ class OnOffStateImplSpec extends CatsEffectSuite {
   test("turnOn then turnOff: emits while on, silent after off") {
     val program = for {
       state <- OnOffState.create
-      _ <- state.turnOn
+      _     <- state.turnOn
       ticks1 <- state.dataStream
         .take(1)
         .interruptAfter(3.seconds)
         .compile
         .toList
-      _ <- state.turnOff
+      _      <- state.turnOff
       ticks2 <- state.dataStream.interruptAfter(5.seconds).compile.toList
     } yield (ticks1, ticks2)
 
@@ -100,9 +100,9 @@ class OnOffStateImplSpec extends CatsEffectSuite {
   ) {
     val program = for {
       state <- OnOffState.create
-      _ <- state.turnOn
+      _     <- state.turnOn
       first <- state.dataStream.take(2).compile.toList // ticks 1, 2
-      _ <- state.turnOff
+      _     <- state.turnOff
       _ <- IO.sleep(
         10.seconds
       ) // time passes while off — should not affect counter
@@ -122,7 +122,7 @@ class OnOffStateImplSpec extends CatsEffectSuite {
   test("exact tick timing: ticks arrive every 2 seconds while on") {
     val program = for {
       state <- OnOffState.create
-      _ <- state.turnOn
+      _     <- state.turnOn
       ticks <- state.dataStream.take(3).compile.toList
     } yield ticks
 
