@@ -4,8 +4,7 @@ import cats.effect.{Deferred, IO, Outcome, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 import munit.CatsEffectSuite
 import org.scalatest.matchers.should.Matchers
-import cats.syntax.all.*
-
+  
 import java.util.UUID
 
 class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
