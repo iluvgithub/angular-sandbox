@@ -21,7 +21,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
       _         <- scheduled.task
       runCount1 <- counter.get
     yield
-      scheduled.id.value should not be null
+      scheduled.id.uuid should not be null
       runCount0 shouldBe 0
       runCount1 shouldBe 1
 
