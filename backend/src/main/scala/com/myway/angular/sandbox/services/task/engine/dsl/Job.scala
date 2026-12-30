@@ -4,7 +4,7 @@ import cats.effect.{Deferred, Fiber, Outcome}
 
 import java.util.UUID
 
-case class JobId(value: UUID) extends AnyVal
+case class JobId(uuid: UUID) extends AnyVal
 
 sealed trait Job[F[_]]
 case class Scheduled[F[_]](id: JobId, task: F[Unit]) extends Job[F]
