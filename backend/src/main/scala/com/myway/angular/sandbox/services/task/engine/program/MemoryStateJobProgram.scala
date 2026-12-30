@@ -1,35 +1,39 @@
 package com.myway.angular.sandbox.services.task.engine.program
+import cats.MonadError
 import cats.data.Chain
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 
-case class MemoryStateJobProgram[F[_]](
+case class MemoryStateJobProgram[F[_]: [G[_]] =>> MonadError[G, Throwable]](
   maxRunningJobs: Int,
-  scheduledJobs: Chain[Scheduled[F]],
-  runningJobs: Map[JobId, Running[F]],
-  completedJobs: Chain[Completed[F]]
+  scheduledJobs: Chain[Scheduled[F]] = Chain.empty[Scheduled[F]],
+  runningJobs: Map[JobId, Running[F]] = Map.empty[JobId, Running[F]],
+  completedJobs: Chain[Completed[F]] = Chain.empty[Completed[F]]
 ) extends StateJob[F]:
 
-  override def enqueue(job: Scheduled[F]): StateJob[F] =
-    this.copy(scheduledJobs = scheduledJobs :+ job)
+  override def enqueue(job: Scheduled[F]): (StateJob[F], F[Unit]) =
+    (this.copy(scheduledJobs = scheduledJobs :+ job), MonadError[F, Throwable].pure(()))
 
-  override def dequeue: (StateJob[F], Option[Scheduled[F]]) =
-    if (runningJobs.size >= maxRunningJobs)
-      this -> None
-    else
-      scheduledJobs.uncons match {
-        case Some((head, tail)) => copy(scheduledJobs = tail) -> Some(head)
-        case None               => this                       -> None
-      }
-
-  override def addRunning(job: Running[F]): StateJob[F] =
-    // check is an already running job exists
-    this.copy(runningJobs = runningJobs - job.id + (job.id -> job))
-
-  override def removeRunning(jobId: JobId): (StateJob[F], Option[Running[F]]) =
-    runningJobs.get(jobId) match {
-      case None    => (this, None)
-      case Some(r) => (this.copy(runningJobs = runningJobs - jobId), Some(r))
+  override def dequeue: (StateJob[F], F[Option[Scheduled[F]]]) =
+    scheduledJobs.uncons match {
+      case Some((head, tail)) =>
+        copy(scheduledJobs = tail) -> MonadError[F, Throwable].pure(Some(head))
+      case None => this -> MonadError[F, Throwable].pure(None)
     }
 
-  override def complete(job: Completed[F]): StateJob[F] =
-    this.copy(completedJobs = completedJobs :+ job)
+  override def addRunning(job: Running[F]): (StateJob[F], F[Unit]) =
+    if (runningJobs.contains(job.id))
+      this -> raiseError(s"Already running:${job.id} ")
+    else
+      this.copy(runningJobs = runningJobs + (job.id -> job)) -> MonadError[F, Throwable]
+        .pure(())
+
+  override def complete(job: Completed[F]): (StateJob[F], F[Option[Running[F]]]) =
+    runningJobs.get(job.id) match {
+      case None =>
+        this -> raiseError(s"No running:${job.id} ")
+      case Some(r) =>
+        this.copy(runningJobs = runningJobs - job.id) -> MonadError[F, Throwable].pure(Some(r))
+    }
+
+  private def raiseError[A](message: String): F[A] =
+    MonadError[F, Throwable].raiseError(new RuntimeException(message))

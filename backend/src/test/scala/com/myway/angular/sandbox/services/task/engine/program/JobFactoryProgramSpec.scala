@@ -30,7 +30,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
       counter   <- Ref.of[IO, Int](0)
       scheduled <- factory.create(counter.update(_ + 1))
       running   <- factory.start(scheduled)
-      outcome   <- running.exitCase.get
+      outcome   <- running.deferredOutcome.get
       runCount1 <- counter.get
     yield
       running.id shouldBe scheduled.id
@@ -47,7 +47,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
       completed <- factory.await(running)
     yield
       completed.id shouldBe scheduled.id
-      completed.exitCase match
+      completed.outcome match
         case Outcome.Succeeded(_) => ()
         case other                => fail(s"expected successful outcome, got $other")
 
@@ -58,7 +58,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
       completed <- factory.await(running)
     yield
       completed.id shouldBe scheduled.id
-      completed.exitCase match
+      completed.outcome match
         case Outcome.Errored(e) => e.getMessage shouldBe "My mistake"
         case other              => fail(s"expected error outcome, got $other")
 
@@ -86,7 +86,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
         taskStarted0 shouldBe false
         taskStarted1 shouldBe true
         taskFinished shouldBe false
-        completed.exitCase match
+        completed.outcome match
           case Outcome.Canceled() => ()
           case other              => fail(s"expected canceled outcome, got $other")
     }

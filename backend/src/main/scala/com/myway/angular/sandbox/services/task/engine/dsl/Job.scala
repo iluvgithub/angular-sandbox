@@ -11,6 +11,6 @@ case class Scheduled[F[_]](id: JobId, task: F[Unit]) extends Job[F]
 case class Running[F[_]](
   id: JobId,
   fiber: Fiber[F, Throwable, Unit],
-  exitCase: Deferred[F, Outcome[F, Throwable, Unit]]
+  deferredOutcome: Deferred[F, Outcome[F, Throwable, Unit]]
 ) extends Job[F]
-case class Completed[F[_]](id: JobId, exitCase: Outcome[F, Throwable, Unit]) extends Job[F]
+case class Completed[F[_]](id: JobId, outcome: Outcome[F, Throwable, Unit]) extends Job[F]

@@ -1,76 +1,87 @@
 package com.myway.angular.sandbox.services.task.engine.program
 
-import cats.Id
-import cats.data.Chain
-import cats.effect.{Fiber, Outcome}
+import cats.effect.{Deferred, IO, Outcome, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.*
-import munit.FunSuite
+import munit.CatsEffectSuite
 import org.scalatest.matchers.should.Matchers
+import cats.syntax.all.*
 
 import java.util.UUID
 
-class MemoryStateJobProgramSpec extends FunSuite with Matchers:
+class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
 
-  private def emptyState(maxRunningJobs: Int = 2): MemoryStateJobProgram[Id] =
-    MemoryStateJobProgram(maxRunningJobs, Chain.empty, Map.empty, Chain.empty)
+  private def scheduled(id: JobId): Scheduled[IO] = Scheduled(id, IO.unit)
+
+  private def running(id: JobId): IO[Running[IO]] =
+    for
+      fiber   <- IO.unit.start
+      outcome <- Deferred[IO, Outcome[IO, Throwable, Unit]]
+    yield Running(id, fiber, outcome)
 
   private def id: JobId = JobId(UUID.randomUUID())
 
-  private def scheduled(jobId: JobId): Scheduled[Id] = Scheduled(jobId, ())
+  test("enqueue preserves jobs in FIFO order and dequeue returns None when empty"):
+    val first               = scheduled(id)
+    val second              = scheduled(id)
+    val state: StateJob[IO] = MemoryStateJobProgram[IO](maxRunningJobs = 2)
 
-  private def running(jobId: JobId): Running[Id] =
-    Running(jobId, null.asInstanceOf[Fiber[Id, Throwable, Unit]], null)
+    for
+      ref          <- Ref.of[IO, StateJob[IO]](state)
+      _            <- ref.flatModify(_.enqueue(first))
+      _            <- ref.flatModify(_.enqueue(second))
+      firstResult  <- ref.flatModify(_.dequeue)
+      secondResult <- ref.flatModify(_.dequeue)
+      noJob        <- ref.flatModify(_.dequeue)
+    yield
+      firstResult shouldBe Some(first)
+      secondResult shouldBe Some(second)
+      noJob shouldBe None
 
-  private def asMemory(state: StateJob[Id]): MemoryStateJobProgram[Id] =
-    state.asInstanceOf[MemoryStateJobProgram[Id]]
+  test("addRunning records a running job"):
+    val job = id
 
-  test("enqueue appends scheduled jobs"):
-    val first  = scheduled(id)
-    val second = scheduled(id)
-    val state  = asMemory(emptyState().enqueue(first).enqueue(second))
+    for
+      runningJob <- running(job)
+      state             = MemoryStateJobProgram[IO](maxRunningJobs = 1)
+      (updated, result) = state.addRunning(runningJob)
+      _ <- result
+    yield updated.asInstanceOf[MemoryStateJobProgram[IO]].runningJobs shouldBe Map(
+      job -> runningJob
+    )
 
-    state.scheduledJobs.toList shouldBe List(first, second)
+  test("addRunning fails when the job is already running"):
+    val job = id
 
-  test("dequeue returns scheduled jobs in FIFO order"):
-    val first                 = scheduled(id)
-    val second                = scheduled(id)
-    val (nextState, dequeued) = emptyState().enqueue(first).enqueue(second).dequeue
+    for
+      runningJob <- running(job)
+      state                  = MemoryStateJobProgram[IO](maxRunningJobs = 1)
+      (updated, firstResult) = state.addRunning(runningJob)
+      _ <- firstResult
+      (_, duplicateResult) = updated.addRunning(runningJob)
+      error <- duplicateResult.attempt
+    yield error.swap.toOption.map(_.getMessage) shouldBe Some(s"Already running:$job ")
 
-    dequeued shouldBe Some(first)
-    asMemory(nextState).scheduledJobs.toList shouldBe List(second)
+  test("complete removes and returns the matching running job"):
+    val job = id
 
-  test("dequeue does not return a job when the running limit is reached"):
-    val job = scheduled(id)
-    val state = emptyState(maxRunningJobs = 1)
-      .enqueue(job)
-      .addRunning(running(id))
-    val (nextState, dequeued) = state.dequeue
+    for
+      runningJob <- running(job)
+      state                    = MemoryStateJobProgram[IO](maxRunningJobs = 1)
+      (withRunning, addResult) = state.addRunning(runningJob)
+      _ <- addResult
+      completed                 = Completed[IO](job, Outcome.Canceled())
+      (updated, completeResult) = withRunning.complete(completed)
+      removed <- completeResult
+    yield
+      removed shouldBe Some(runningJob)
+      updated.asInstanceOf[MemoryStateJobProgram[IO]].runningJobs shouldBe empty
 
-    dequeued shouldBe None
-    asMemory(nextState).scheduledJobs.toList shouldBe List(job)
+  test("complete fails when the job is not running"):
+    val job         = id
+    val state       = MemoryStateJobProgram[IO](maxRunningJobs = 1)
+    val completed   = Completed[IO](job, Outcome.Canceled())
+    val (_, result) = state.complete(completed)
 
-  test("addRunning stores a running job"):
-    val job   = running(id)
-    val state = asMemory(emptyState().addRunning(job))
-
-    state.runningJobs.get(job.id) shouldBe Some(job)
-
-  test("removeRunning removes a running job"):
-    val job                  = running(id)
-    val (nextState, removed) = emptyState().addRunning(job).removeRunning(job.id)
-
-    removed shouldBe Some(job)
-    asMemory(nextState).runningJobs shouldBe Map.empty
-
-  test("removeRunning returns no job when the id is not running"):
-    val (nextState, removed) = emptyState().removeRunning(id)
-
-    removed shouldBe None
-    asMemory(nextState).runningJobs shouldBe Map.empty
-
-  test("complete appends completed jobs"):
-    val first  = Completed[Id](id, Outcome.Succeeded(()))
-    val second = Completed[Id](id, Outcome.Canceled())
-    val state  = asMemory(emptyState().complete(first).complete(second))
-
-    state.completedJobs.toList shouldBe List(first, second)
+    result.attempt.map { error =>
+      error.swap.toOption.map(_.getMessage) shouldBe Some(s"No running:$job ")
+    }
