@@ -4,7 +4,6 @@ import cats.data.Chain
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 
 case class MemoryStateJobProgram[F[_]: [G[_]] =>> MonadError[G, Throwable]](
-  maxRunningJobs: Int,
   scheduledJobs: Chain[Scheduled[F]] = Chain.empty[Scheduled[F]],
   runningJobs: Map[JobId, Running[F]] = Map.empty[JobId, Running[F]],
   completedJobs: Chain[Completed[F]] = Chain.empty[Completed[F]]
@@ -22,7 +21,7 @@ case class MemoryStateJobProgram[F[_]: [G[_]] =>> MonadError[G, Throwable]](
 
   override def addRunning(job: Running[F]): (StateJob[F], F[Unit]) =
     if (runningJobs.contains(job.id))
-      this -> raiseError(s"Already running:${job.id} ")
+      this -> raiseError(s"Already running:${job.id}")
     else
       this.copy(runningJobs = runningJobs + (job.id -> job)) -> MonadError[F, Throwable]
         .pure(())

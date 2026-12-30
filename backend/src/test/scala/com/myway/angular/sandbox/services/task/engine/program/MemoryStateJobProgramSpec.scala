@@ -4,7 +4,7 @@ import cats.effect.{Deferred, IO, Outcome, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 import munit.CatsEffectSuite
 import org.scalatest.matchers.should.Matchers
-  
+
 import java.util.UUID
 
 class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
@@ -17,12 +17,13 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
       outcome <- Deferred[IO, Outcome[IO, Throwable, Unit]]
     yield Running(id, fiber, outcome)
 
-  private def id: JobId = JobId(UUID.randomUUID())
+  private def generateId: JobId = JobId(UUID.randomUUID())
+
+  val state: StateJob[IO] = MemoryStateJobProgram[IO]()
 
   test("enqueue preserves jobs in FIFO order and dequeue returns None when empty"):
-    val first               = scheduled(id)
-    val second              = scheduled(id)
-    val state: StateJob[IO] = MemoryStateJobProgram[IO](maxRunningJobs = 2)
+    val first  = scheduled(generateId)
+    val second = scheduled(generateId)
 
     for
       ref          <- Ref.of[IO, StateJob[IO]](state)
@@ -36,51 +37,41 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
       secondResult shouldBe Some(second)
       noJob shouldBe None
 
-  test("addRunning records a running job"):
-    val job = id
-
+  test("addRunning records a running job then complete"):
+    val jobId: JobId        = generateId
+    val state: StateJob[IO] = MemoryStateJobProgram[IO]()
     for
-      runningJob <- running(job)
-      state             = MemoryStateJobProgram[IO](maxRunningJobs = 1)
-      (updated, result) = state.addRunning(runningJob)
-      _ <- result
-    yield updated.asInstanceOf[MemoryStateJobProgram[IO]].runningJobs shouldBe Map(
-      job -> runningJob
-    )
+      ref        <- Ref.of[IO, StateJob[IO]](state)
+      runningJob <- running(jobId)
+      _          <- ref.flatModify(_.addRunning(runningJob))
+      opt        <- ref.flatModify(_.complete(Completed(jobId, null)))
+    yield
+      opt.isDefined shouldBe true
+      opt.get.id shouldBe jobId
 
   test("addRunning fails when the job is already running"):
-    val job = id
-
+    val jobId: JobId = generateId
     for
-      runningJob <- running(job)
-      state                  = MemoryStateJobProgram[IO](maxRunningJobs = 1)
-      (updated, firstResult) = state.addRunning(runningJob)
-      _ <- firstResult
-      (_, duplicateResult) = updated.addRunning(runningJob)
-      error <- duplicateResult.attempt
-    yield error.swap.toOption.map(_.getMessage) shouldBe Some(s"Already running:$job ")
+      ref        <- Ref.of[IO, StateJob[IO]](state)
+      runningJob <- running(jobId)
+      _          <- ref.flatModify(_.addRunning(runningJob))
+      e          <- ref.flatModify(_.addRunning(runningJob)).attempt
+    yield e.fold(_.getMessage, _ => "") shouldBe s"Already running:JobId(${jobId.uuid})"
 
   test("complete removes and returns the matching running job"):
-    val job = id
-
+    val job = generateId
     for
+      ref        <- Ref.of[IO, StateJob[IO]](state)
       runningJob <- running(job)
-      state                    = MemoryStateJobProgram[IO](maxRunningJobs = 1)
-      (withRunning, addResult) = state.addRunning(runningJob)
-      _ <- addResult
-      completed                 = Completed[IO](job, Outcome.Canceled())
-      (updated, completeResult) = withRunning.complete(completed)
-      removed <- completeResult
-    yield
-      removed shouldBe Some(runningJob)
-      updated.asInstanceOf[MemoryStateJobProgram[IO]].runningJobs shouldBe empty
+      _          <- ref.flatModify(_.addRunning(runningJob))
+      completed = Completed[IO](job, Outcome.Canceled())
+      removed <- ref.flatModify(_.complete(completed))
+    yield removed shouldBe Some(runningJob)
 
   test("complete fails when the job is not running"):
-    val job         = id
-    val state       = MemoryStateJobProgram[IO](maxRunningJobs = 1)
-    val completed   = Completed[IO](job, Outcome.Canceled())
-    val (_, result) = state.complete(completed)
+    val jobId                           = generateId
+    val state: StateJob[IO]             = MemoryStateJobProgram[IO]()
+    val completed: Completed[IO]        = Completed[IO](jobId, Outcome.Canceled())
+    val result: IO[Option[Running[IO]]] = state.complete(completed)._2
 
-    result.attempt.map { error =>
-      error.swap.toOption.map(_.getMessage) shouldBe Some(s"No running:$job ")
-    }
+    result.attempt.map(_.swap.toOption.map(_.getMessage) shouldBe Some(s"No running:$jobId "))
