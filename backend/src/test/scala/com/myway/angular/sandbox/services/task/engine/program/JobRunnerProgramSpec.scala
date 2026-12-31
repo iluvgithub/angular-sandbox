@@ -62,7 +62,6 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
     val program = for
       runningRef   <- Ref.of[IO, Int](0)
       completedRef <- Ref.of[IO, Int](0)
-      taskRunsRef  <- Ref.of[IO, Int](0)
       stateRef     <- Ref.of[IO, StateJob[IO]](stateJob)
 
       runner = JobRunnerProgram(jobFactory, stateRef, 1)
@@ -77,10 +76,54 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
       completeCount <- completedRef.get
     yield
       verify(jobFactory).start(scheduled)
+      verify(stateJob).addRunning(running)
       verify(jobFactory).await(running)
+      verify(stateJob).complete(completed)
       (runningCount, completeCount)
 
     TestControl.executeEmbed(program).map { case (runningCount, completeCount) =>
       runningCount shouldBe 1
       completeCount shouldBe 1
+    }
+
+  test("schedule dequeues a job and process runs it through completion with real stateJob"):
+    val running = Running[IO](jobId, null, null)
+
+    when(stateJob.addRunning(any())).thenReturn((stateJob, IO(())))
+    val completed = Completed[IO](jobId, null)
+    when(stateJob.complete(any())).thenReturn((stateJob, IO(Some(running))))
+    val program = for
+      runningRef   <- Ref.of[IO, Int](0)
+      completedRef <- Ref.of[IO, Int](0)
+      taskRunsRef  <- Ref.of[IO, Int](0)
+      _ <- IO(
+        when(stateJob.dequeue).thenReturn(
+          (
+            stateJob,
+            IO(Some(Scheduled[IO](jobId, taskRunsRef.update(_ + 1))))
+          )
+        )
+      )
+      stateRef <- Ref.of[IO, StateJob[IO]](stateJob)
+      jobFactory = JobFactoryProgram(IoTaskStarter)
+      runner     = JobRunnerProgram(jobFactory, stateRef, 1)
+      _ <- runner
+        .process(
+          _ => runningRef.update(_ + 1),
+          _ => completedRef.update(_ + 1)
+        )(Stream.emit(()))
+        .compile
+        .drain
+      runningCount  <- runningRef.get
+      completeCount <- completedRef.get
+      taskRuns      <- taskRunsRef.get
+    yield
+      verify(stateJob).addRunning(running)
+      verify(stateJob).complete(completed)
+      (runningCount, completeCount, taskRuns)
+
+    TestControl.executeEmbed(program).map { case (runningCount, completeCount, taskRuns) =>
+      runningCount shouldBe 1
+      completeCount shouldBe 1
+      taskRuns shouldBe 1
     }
