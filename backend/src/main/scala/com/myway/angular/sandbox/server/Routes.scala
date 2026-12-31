@@ -9,6 +9,9 @@ import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUti
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance.{TaskOrderRequest, TaskOrderResponse}
+import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
+import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
+import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
 import fs2.concurrent.Topic
 import io.circe.generic.auto._
 import io.circe.syntax._
@@ -73,9 +76,14 @@ case class Routes(
         state.isOn.flatMap(b => Ok(Map("status" -> b)))
     }
 
+  private val taskOrderService = TaskOrderServiceInstance(
+    JobFactoryProgram(IoTaskStarter),
+    Ref.unsafe[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
+  )
+
   private val taskSubmitRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
     case req @ POST -> Root / "api" / "tasksubmit" =>
-      TaskOrderServiceInstance.respond(req)
+      taskOrderService.respond(req)
   }
 
   private def corsRoutes(routes: HttpRoutes[IO]): HttpRoutes[IO] =
