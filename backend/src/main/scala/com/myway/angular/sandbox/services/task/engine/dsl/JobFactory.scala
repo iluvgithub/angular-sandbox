@@ -1,7 +1,5 @@
 package com.myway.angular.sandbox.services.task.engine.dsl
 
-import cats.effect.{Fiber, Outcome}
-
 trait JobFactory[F[_]]:
 
   def create[A](task: F[A]): F[Scheduled[F]]
