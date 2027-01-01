@@ -17,14 +17,14 @@ class JobDisplayerProgramSpec extends CatsEffectSuite with Matchers:
     val scheduled = Scheduled[IO](id, IO.unit)
     val running   = Running[IO](id, null, null)
 
-    displayer.convert(scheduled) shouldBe ScheduledDto(id)
-    displayer.convert(running) shouldBe RunningDto(id)
+    displayer.convert(scheduled) shouldBe ScheduledDto(id.uuid)
+    displayer.convert(running) shouldBe RunningDto(id.uuid)
 
   test("converts completed outcomes to their display statuses"):
     val succeeded = Completed[IO](id, Outcome.Succeeded(IO.unit))
     val errored   = Completed[IO](id, Outcome.Errored(new RuntimeException("failed")))
     val canceled  = Completed[IO](id, Outcome.Canceled())
 
-    displayer.convert(succeeded) shouldBe CompletedDto(id, JobStatus.JobFinished)
-    displayer.convert(errored) shouldBe CompletedDto(id, JobStatus.JobError)
-    displayer.convert(canceled) shouldBe CompletedDto(id, JobStatus.JobCancelled)
+    displayer.convert(succeeded) shouldBe CompletedDto(id.uuid, JobStatus.JobFinished)
+    displayer.convert(errored) shouldBe CompletedDto(id.uuid, JobStatus.JobError)
+    displayer.convert(canceled) shouldBe CompletedDto(id.uuid, JobStatus.JobCancelled)

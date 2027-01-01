@@ -8,7 +8,8 @@ import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{C
 import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUtil}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
-import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance.{TaskOrderRequest, TaskOrderResponse}
+import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
+import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
@@ -151,7 +152,7 @@ case class Routes(
     endpoint.post
       .in("api" / "tasksubmit")
       .in(jsonBody[TaskOrderRequest])
-      .out(jsonBody[TaskOrderResponse])
+      .out(jsonBody[JobDto])
       .name("Submit task")
   )
 

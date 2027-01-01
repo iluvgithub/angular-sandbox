@@ -1,7 +1,8 @@
 package com.myway.angular.sandbox.services.task
 
 import cats.effect.{IO, Ref}
-import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance._
+import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
+import com.myway.angular.sandbox.services.task.dto.dsl.ScheduledDto
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
@@ -14,7 +15,7 @@ import org.scalatest.matchers.should.Matchers
 
 class TaskOrderServiceInstanceSpec extends CatsEffectSuite with Matchers:
 
-  test("respond decodes a JSON task order and returns an accepted response") {
+  test("respond decodes a JSON task order and returns the scheduled job DTO") {
     val request = Request[IO](Method.POST, uri"/api/tasksubmit")
       .withEntity(TaskOrderRequest("Prepare the release"))
 
@@ -22,12 +23,13 @@ class TaskOrderServiceInstanceSpec extends CatsEffectSuite with Matchers:
       state <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       service = TaskOrderServiceInstance(JobFactoryProgram(IoTaskStarter), state)
       response <- service.respond(request)
-      body     <- response.as[TaskOrderResponse]
+      body     <- response.as[ScheduledDto]
     yield {
       response.status shouldBe Status.Ok
       response.contentType.map(_.mediaType) shouldBe Some(
         MediaType.application.json
       )
-      body shouldBe TaskOrderResponse("accepted")
+      body.id should not be null
+      body.status.status shouldBe "Scheduled"
     }
   }
