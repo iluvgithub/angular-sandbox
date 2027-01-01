@@ -32,9 +32,9 @@ object TaskOrderServiceInstance {
         import dsl.*
 
         for
-          taskOrderRequest        <- req.as[TaskOrderRequest]
-          scheduled <- jobFactory.create(taskFactory(taskOrderRequest))
-          _         <- refStateJob.flatModify(_.enqueue(scheduled))
-          response  <- Ok(jobDisplayer.convert(scheduled).asJson)
+          taskOrderRequest <- req.as[TaskOrderRequest]
+          scheduled        <- jobFactory.create(taskFactory(taskOrderRequest))
+          _                <- refStateJob.flatModify(_.enqueue(scheduled))
+          response         <- Ok(jobDisplayer.convert(scheduled).asJson)
         yield response
 }
