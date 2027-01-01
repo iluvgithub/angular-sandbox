@@ -93,7 +93,9 @@ h1 {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(90px, 120px));
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: 10px;
 }
 
