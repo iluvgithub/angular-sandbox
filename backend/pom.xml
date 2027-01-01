@@ -88,6 +88,11 @@
       <version>${circe.version}</version>
     </dependency>
     <dependency>
+      <groupId>io.circe</groupId>
+      <artifactId>circe-parser_${scala.binary.version}</artifactId>
+      <version>${circe.version}</version>
+    </dependency>
+    <dependency>
       <groupId>com.softwaremill.sttp.tapir</groupId>
       <artifactId>tapir-http4s-server_${scala.binary.version}</artifactId>
       <version>${tapir.version}</version>
@@ -127,12 +132,6 @@
       <groupId>org.typelevel</groupId>
       <artifactId>cats-effect-testkit_3</artifactId>
       <version>${cats.effect.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.circe</groupId>
-      <artifactId>circe-parser_${scala.binary.version}</artifactId>
-      <version>${circe.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
