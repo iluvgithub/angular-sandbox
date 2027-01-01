@@ -20,6 +20,7 @@ trait ChatService:
     topics: Map[String, Topic[IO, String]],
     room: String
   ): IO[Response[IO]]
+
 object ChatServiceInstance extends ChatService {
 
   // The only two known chatrooms. Extend this list to add more rooms.

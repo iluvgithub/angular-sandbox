@@ -9,6 +9,7 @@ import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUti
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import com.myway.angular.sandbox.services.task.TaskOrderService
 import com.myway.angular.sandbox.services.task.SnapshotJobService
+import com.myway.angular.sandbox.services.task.RealTimeJobService
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
 import fs2.concurrent.Topic
@@ -32,7 +33,8 @@ case class Routes(
   randomValueGridService: RandomValueGridService,
   chatService: ChatService,
   taskOrderService: TaskOrderService[IO],
-  snapshotJobService: SnapshotJobService[IO]
+  snapshotJobService: SnapshotJobService[IO],
+  realTimeJobService: RealTimeJobService[IO]
 ):
 
   def routes(
@@ -45,7 +47,7 @@ case class Routes(
       taskSubmitRoutes
     ) <+> corsRoutes(
       taskSnapshotRoutes
-    ) <+> staticAssetRoutes <+> indexFallbackRoute
+    ) <+> corsRoutes(taskStreamRoutes) <+> staticAssetRoutes <+> indexFallbackRoute
 
   private def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
@@ -98,6 +100,11 @@ case class Routes(
   private val taskSnapshotRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
     case GET -> Root / "api" / "tasks" =>
       snapshotJobService.snapshot.flatMap(Ok(_))
+  }
+
+  private val taskStreamRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
+    case GET -> Root / "api" / "tasks" / "stream" =>
+      Ok(realTimeJobService.jobs.map(job => ServerSentEvent(data = Some(job.asJson.noSpaces))))
   }
 
   private def corsRoutes(routes: HttpRoutes[IO]): HttpRoutes[IO] =
@@ -170,7 +177,11 @@ case class Routes(
     endpoint.get
       .in("api" / "tasks")
       .out(jsonBody[List[JobDto]])
-      .name("Get task snapshot")
+      .name("Get task snapshot"),
+    endpoint.get
+      .in("api" / "tasks" / "stream")
+      .out(stringBody)
+      .name("Stream task updates (SSE)")
   )
 
   private val swaggerRoutes: HttpRoutes[IO] =

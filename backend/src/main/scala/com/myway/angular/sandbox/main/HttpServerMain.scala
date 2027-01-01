@@ -9,12 +9,13 @@ import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.program.JobDisplayerProgram
-import com.myway.angular.sandbox.services.task.engine.dsl.{Completed, Running, Scheduled, StateJob}
+import com.myway.angular.sandbox.services.task.engine.dsl.*
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, JobRunnerProgram, MemoryStateJobProgram}
-import com.myway.angular.sandbox.services.task.{SnapshotJobServiceInstance, TaskOrderServiceInstance}
+import com.myway.angular.sandbox.services.task.{RealTimeJobServiceInstance, SnapshotJobServiceInstance, TaskOrderServiceInstance}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseServiceInstance
 import fs2.Stream
+import fs2.concurrent.Topic
 import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.implicits.*
 import org.http4s.server.middleware.Logger
@@ -31,13 +32,13 @@ object HttpServerMain extends IOApp.Simple:
 
   val run: IO[Unit] =
     for
-      topics     <- ChatServiceInstance.buildTopics
+      jobEvents  <- Topic[IO, Job[IO]]
       onOffState <- OnOffState.create
       refState   <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       jobDisplayer = JobDisplayerProgram[IO]
       jobFactory   = JobFactoryProgram(IoTaskStarter)
       runner       = JobRunnerProgram(jobFactory, refState, nbParallel)
-      scheduler    = runner.schedule[Unit](onSchedule)
+      scheduler    = runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))
 
       taskOrderService = TaskOrderServiceInstance(
         scheduler,
@@ -45,10 +46,19 @@ object HttpServerMain extends IOApp.Simple:
         (_: TaskOrderRequest) => IO.sleep(taskDuration)
       )
 
-      processor = runner.process(onRunning, onComplete)
+      processor = runner.process(
+        job => publishJob(jobEvents, job) *> onRunning(job),
+        job => publishJob(jobEvents, job) *> onComplete(job)
+      )
       _ <- processor(makePulse[IO](pulsePeriod).evalMap(_ => IO(()))).compile.drain.start /// FORK
 
       snapshotJobService = SnapshotJobServiceInstance(refState, jobDisplayer)
+      realTimeJobService = RealTimeJobServiceInstance(
+        jobEvents.subscribe(maxQueued = nbParallel),
+        jobDisplayer
+      )
+      topicsChat         <- ChatServiceInstance.buildTopics
+      topicsRealTimeJobs <- taskOrderService.buildTopics
       _ <- EmberServerBuilder
         .default[IO]
         .withHost(host"0.0.0.0")
@@ -60,8 +70,9 @@ object HttpServerMain extends IOApp.Simple:
               RandomValueGridServiceInstance,
               ChatServiceInstance,
               taskOrderService,
-              snapshotJobService
-            ).routes(topics, onOffState).orNotFound
+              snapshotJobService,
+              realTimeJobService
+            ).routes(topicsChat ++ topicsRealTimeJobs, onOffState).orNotFound
           )
         )
         .build
@@ -74,11 +85,16 @@ object HttpServerMain extends IOApp.Simple:
       .map(_ + 1)
       .evalMap(i => Temporal[F].sleep(duration).as(i))
 
-  private def onSchedule[F[_]: Console]: Scheduled[F] => F[Unit] = scheduled =>
+  private def publishJob[F[_]](
+    topic: fs2.concurrent.Topic[IO, com.myway.angular.sandbox.services.task.engine.dsl.Job[IO]],
+    job: com.myway.angular.sandbox.services.task.engine.dsl.Job[IO]
+  ): IO[Unit] = topic.publish1(job).void
+
+  private def onSchedule[F[_]: Console](scheduled: Scheduled[F]): F[Unit] =
     Console[F].println(s"Scheduled job${scheduled.id}")
 
-  private def onRunning[F[_]: Console]: Running[F] => F[Unit] = running =>
+  private def onRunning[F[_]: Console](running: Running[F]): F[Unit] =
     Console[F].println(s"Start running job${running.id}")
 
-  private def onComplete[F[_]: Console]: Completed[F] => F[Unit] = complete =>
+  private def onComplete[F[_]: Console](complete: Completed[F]): F[Unit] =
     Console[F].println(s"Complete job${complete.id}")

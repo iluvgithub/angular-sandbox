@@ -1,5 +1,6 @@
 package com.myway.angular.sandbox.services.task
 
+import fs2.concurrent.Topic
 import cats.effect.Concurrent
 import cats.syntax.all.*
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
@@ -14,6 +15,8 @@ import org.http4s.dsl.Http4sDsl
 trait TaskOrderService[F[_]]:
   def respond(req: Request[F]): F[Response[F]]
 
+  def buildTopics: F[Map[String, Topic[F, String]]]
+
 object TaskOrderServiceInstance {
   implicit def taskOrderRequestDecoder[F[_]: Concurrent]: EntityDecoder[F, TaskOrderRequest] =
     jsonOf[F, TaskOrderRequest]
@@ -24,6 +27,9 @@ object TaskOrderServiceInstance {
     taskFactory: TaskOrderRequest => F[Unit]
   ): TaskOrderService[F] =
     new TaskOrderService[F]:
+      override def buildTopics: F[Map[String, Topic[F, String]]] =
+        Concurrent[F].pure(Map.empty)
+
       override def respond(req: Request[F]): F[Response[F]] =
         val dsl = Http4sDsl[F]
         import dsl.*

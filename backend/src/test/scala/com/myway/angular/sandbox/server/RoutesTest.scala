@@ -7,6 +7,7 @@ import com.myway.angular.sandbox.services.grid.RandomValueGridService
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
 import com.myway.angular.sandbox.services.task.TaskOrderService
 import com.myway.angular.sandbox.services.task.SnapshotJobService
+import com.myway.angular.sandbox.services.task.RealTimeJobService
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import fs2.concurrent.Topic
 import munit.CatsEffectSuite
@@ -34,6 +35,7 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     chat: ChatService,
     taskOrder: TaskOrderService[IO],
     snapshotJobs: SnapshotJobService[IO],
+    realTimeJobs: RealTimeJobService[IO],
     routes: Routes,
     onOffState: OnOffState
   )
@@ -46,6 +48,7 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val chat         = mock[ChatService]
     val taskOrder    = mock[TaskOrderService[IO]]
     val snapshotJobs = mock[SnapshotJobService[IO]]
+    val realTimeJobs = mock[RealTimeJobService[IO]]
     val onOffState   = mock[OnOffState]
     Mocks(
       upperCase,
@@ -53,7 +56,8 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
       chat,
       taskOrder,
       snapshotJobs,
-      Routes(upperCase, grid, chat, taskOrder, snapshotJobs),
+      realTimeJobs,
+      Routes(upperCase, grid, chat, taskOrder, snapshotJobs, realTimeJobs),
       onOffState
     )
   }
