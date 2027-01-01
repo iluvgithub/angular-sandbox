@@ -24,15 +24,17 @@
         <tr>
           <th scope="col">UUID</th>
           <th scope="col">Status</th>
+          <th scope="col">Created at</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let job of jobs">
           <td>{{ job.id }}</td>
           <td>{{ job.status }}</td>
+          <td>{{ job.createdAt | date: 'medium' }}</td>
         </tr>
         <tr *ngIf="jobs.length === 0">
-          <td colspan="2">No tasks submitted yet.</td>
+          <td colspan="3">No tasks submitted yet.</td>
         </tr>
       </tbody>
     </table>
