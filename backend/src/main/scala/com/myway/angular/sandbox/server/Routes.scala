@@ -26,7 +26,6 @@ import sttp.tapir.json.circe.*
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.bundle.SwaggerInterpreter
 
-
 case class Routes(
   upperCaseService: UpperCaseService,
   randomValueGridService: RandomValueGridService,
@@ -35,15 +34,14 @@ case class Routes(
 ):
 
   def routes(
-              topicsMap: Map[String, Topic[IO, String]],
-              onOffState: OnOffState
-            ): HttpRoutes[IO] =
+    topicsMap: Map[String, Topic[IO, String]],
+    onOffState: OnOffState
+  ): HttpRoutes[IO] =
     swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
       routesOnOff(onOffState)
     ) <+> corsRoutes(
       taskSubmitRoutes
     ) <+> staticAssetRoutes <+> indexFallbackRoute
-
 
   private def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
