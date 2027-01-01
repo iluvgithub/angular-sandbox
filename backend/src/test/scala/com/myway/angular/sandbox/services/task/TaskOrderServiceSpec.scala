@@ -3,6 +3,7 @@ package com.myway.angular.sandbox.services.task
 import cats.effect.{IO, Ref}
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.ScheduledDto
+import com.myway.angular.sandbox.services.task.dto.program.JobDisplayerProgram
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
@@ -24,6 +25,7 @@ class TaskOrderServiceSpec extends CatsEffectSuite with Matchers:
       service = TaskOrderServiceInstance(
         JobFactoryProgram(IoTaskStarter),
         state,
+        JobDisplayerProgram[IO],
         _ => IO.unit
       )
       response <- service.respond(request)

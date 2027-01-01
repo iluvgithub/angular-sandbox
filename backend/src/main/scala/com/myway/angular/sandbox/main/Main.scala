@@ -7,6 +7,7 @@ import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
+import com.myway.angular.sandbox.services.task.dto.program.JobDisplayerProgram
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
@@ -31,6 +32,7 @@ object Main extends IOApp.Simple:
       taskOrderService = TaskOrderServiceInstance(
         JobFactoryProgram(IoTaskStarter),
         taskState,
+        JobDisplayerProgram[IO],
         (_: TaskOrderRequest) => IO.sleep(taskDuration)
       )
       _ <- EmberServerBuilder

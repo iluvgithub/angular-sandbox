@@ -4,7 +4,7 @@ import cats.effect.{Concurrent, Ref}
 import cats.syntax.all.*
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
-import com.myway.angular.sandbox.services.task.dto.program.JobDisplayerProgram
+import com.myway.angular.sandbox.services.task.dto.dsl.JobDisplayer
 import com.myway.angular.sandbox.services.task.engine.dsl.{JobFactory, StateJob}
 import io.circe.generic.auto.*
 import io.circe.syntax.*
@@ -22,11 +22,10 @@ object TaskOrderServiceInstance {
   def apply[F[_]: Concurrent](
     jobFactory: JobFactory[F],
     refStateJob: Ref[F, StateJob[F]],
+    jobDisplayer: JobDisplayer[F],
     taskFactory: TaskOrderRequest => F[Unit]
   ): TaskOrderService[F] =
     new TaskOrderService[F]:
-      private val jobDisplayer = JobDisplayerProgram[F]
-
       override def respond(req: Request[F]): F[Response[F]] =
         val dsl = Http4sDsl[F]
         import dsl.*
