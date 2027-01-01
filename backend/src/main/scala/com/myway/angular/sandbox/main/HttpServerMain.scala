@@ -16,6 +16,7 @@ import fs2.Stream
 import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.implicits.*
 import org.http4s.server.middleware.Logger
+import cats.effect.std.Console
 
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
 
@@ -36,12 +37,12 @@ object HttpServerMain extends IOApp.Simple:
       jobFactory   = JobFactoryProgram(IoTaskStarter)
       runner    = JobRunnerProgram(jobFactory, refState, nbParallel)
       scheduler   = runner.schedule[Unit](onSchedule)
-      
+
       taskOrderService = TaskOrderServiceInstance(
-        scheduler, 
+        scheduler,
         jobDisplayer,
         (_: TaskOrderRequest) => IO.sleep(taskDuration),
-          
+
       )
 
       processor = runner.process(onRunning, onComplete)
@@ -70,11 +71,11 @@ object HttpServerMain extends IOApp.Simple:
   private def makePulse(duration: FiniteDuration): Stream[IO, Int] =
     Stream.constant(0).map(_ + 1).evalMap(i => IO.sleep(duration) >> IO(i))
 
-  private def onSchedule: Scheduled[IO] => IO[Unit] = scheduled =>
-    IO.println(s"Scheduled job${scheduled.id}")
+  private def onSchedule[F[_]:Console]: Scheduled[F] => F[Unit]= scheduled =>
+    Console[F].println(s"Scheduled job${scheduled.id}")
 
-  private def onRunning: Running[IO] => IO[Unit] = running =>
-    IO.println(s"Start running job${running.id}")
+  private def onRunning[F[_]:Console]: Running[F] => F[Unit] = running =>
+    Console[F].println(s"Start running job${running.id}")
 
-  private def onComplete: Completed[IO] => IO[Unit] = complete =>
-    IO.println(s"Complete job${complete.id}")
+  private def onComplete[F[_]:Console]: Completed[F] => F[Unit] = complete =>
+    Console[F].println(s"Complete job${complete.id}")
