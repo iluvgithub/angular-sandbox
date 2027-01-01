@@ -1,11 +1,10 @@
 package com.myway.angular.sandbox.services.task
 
-import cats.effect.{Concurrent, Ref}
+import cats.effect.Concurrent
 import cats.syntax.all.*
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
-import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
-import com.myway.angular.sandbox.services.task.dto.dsl.JobDisplayer
-import com.myway.angular.sandbox.services.task.engine.dsl.{JobFactory, StateJob}
+import com.myway.angular.sandbox.services.task.dto.dsl.{JobDisplayer, JobDto}
+import com.myway.angular.sandbox.services.task.engine.dsl.Scheduled
 import io.circe.generic.auto.*
 import io.circe.syntax.*
 import org.http4s.*
@@ -20,8 +19,7 @@ object TaskOrderServiceInstance {
     jsonOf[F, TaskOrderRequest]
 
   def apply[F[_]: Concurrent](
-    jobFactory: JobFactory[F],
-    refStateJob: Ref[F, StateJob[F]],
+    scheduler: F[Unit] => F[Scheduled[F]],
     jobDisplayer: JobDisplayer[F],
     taskFactory: TaskOrderRequest => F[Unit]
   ): TaskOrderService[F] =
@@ -32,8 +30,7 @@ object TaskOrderServiceInstance {
 
         for
           taskOrderRequest <- req.as[TaskOrderRequest]
-          scheduled        <- jobFactory.create(taskFactory(taskOrderRequest))
-          _                <- refStateJob.flatModify(_.enqueue(scheduled))
+          scheduled        <- scheduler(taskFactory(taskOrderRequest))
           response         <- Ok(jobDisplayer.convert(scheduled).asJson)
         yield response
 }
