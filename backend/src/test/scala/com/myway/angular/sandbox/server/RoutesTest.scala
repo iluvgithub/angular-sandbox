@@ -6,6 +6,7 @@ import com.myway.angular.sandbox.services.chat.ChatService
 import com.myway.angular.sandbox.services.grid.RandomValueGridService
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
 import com.myway.angular.sandbox.services.task.TaskOrderService
+import com.myway.angular.sandbox.services.task.SnapshotJobService
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import fs2.concurrent.Topic
 import munit.CatsEffectSuite
@@ -32,19 +33,29 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     grid: RandomValueGridService,
     chat: ChatService,
     taskOrder: TaskOrderService[IO],
+    snapshotJobs: SnapshotJobService[IO],
     routes: Routes,
     onOffState: OnOffState
   )
 
   private def newMocks(): Mocks = {
     // Initialize Cats Effect before Mockito reflects over service types containing IO.
-    val _          = IO.unit
-    val upperCase  = mock[UpperCaseService]
-    val grid       = mock[RandomValueGridService]
-    val chat       = mock[ChatService]
-    val taskOrder  = mock[TaskOrderService[IO]]
-    val onOffState = mock[OnOffState]
-    Mocks(upperCase, grid, chat, taskOrder, Routes(upperCase, grid, chat, taskOrder), onOffState)
+    val _            = IO.unit
+    val upperCase    = mock[UpperCaseService]
+    val grid         = mock[RandomValueGridService]
+    val chat         = mock[ChatService]
+    val taskOrder    = mock[TaskOrderService[IO]]
+    val snapshotJobs = mock[SnapshotJobService[IO]]
+    val onOffState   = mock[OnOffState]
+    Mocks(
+      upperCase,
+      grid,
+      chat,
+      taskOrder,
+      snapshotJobs,
+      Routes(upperCase, grid, chat, taskOrder, snapshotJobs),
+      onOffState
+    )
   }
 
   test(
@@ -183,5 +194,21 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     yield {
       assertEquals(resp.status, Status.Ok)
       m.taskOrder.respond(req) was called
+    }
+  }
+
+  test("GET /api/tasks delegates to the injected SnapshotJobService") {
+    val m = newMocks()
+    m.snapshotJobs.snapshot returns IO.pure(List.empty)
+
+    for
+      topics <- buildTopics
+      req = Request[IO](Method.GET, uri"/api/tasks")
+      resp <- m.routes.routes(topics, m.onOffState).orNotFound(req)
+      body <- resp.as[String]
+    yield {
+      assertEquals(resp.status, Status.Ok)
+      assertEquals(body, "[]")
+      m.snapshotJobs.snapshot was called
     }
   }

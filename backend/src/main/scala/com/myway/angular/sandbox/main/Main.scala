@@ -6,6 +6,7 @@ import com.myway.angular.sandbox.services.chat.{ChatService, ChatServiceInstance
 import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
 import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
+import com.myway.angular.sandbox.services.task.SnapshotJobServiceInstance
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.program.JobDisplayerProgram
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
@@ -29,12 +30,14 @@ object Main extends IOApp.Simple:
       topics     <- ChatServiceInstance.buildTopics
       onOffState <- OnOffState.create
       taskState  <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
+      jobDisplayer = JobDisplayerProgram[IO]
       taskOrderService = TaskOrderServiceInstance(
         JobFactoryProgram(IoTaskStarter),
         taskState,
-        JobDisplayerProgram[IO],
+        jobDisplayer,
         (_: TaskOrderRequest) => IO.sleep(taskDuration)
       )
+      snapshotJobService = SnapshotJobServiceInstance(taskState, jobDisplayer)
       _ <- EmberServerBuilder
         .default[IO]
         .withHost(host"0.0.0.0")
@@ -45,7 +48,8 @@ object Main extends IOApp.Simple:
               UpperCaseServiceInstance,
               RandomValueGridServiceInstance,
               ChatServiceInstance,
-              taskOrderService
+              taskOrderService,
+              snapshotJobService
             ).routes(topics, onOffState).orNotFound
           )
         )

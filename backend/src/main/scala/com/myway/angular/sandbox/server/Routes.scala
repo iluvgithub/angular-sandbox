@@ -8,6 +8,7 @@ import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{C
 import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUtil}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import com.myway.angular.sandbox.services.task.TaskOrderService
+import com.myway.angular.sandbox.services.task.SnapshotJobService
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
 import fs2.concurrent.Topic
@@ -30,7 +31,8 @@ case class Routes(
   upperCaseService: UpperCaseService,
   randomValueGridService: RandomValueGridService,
   chatService: ChatService,
-  taskOrderService: TaskOrderService[IO]
+  taskOrderService: TaskOrderService[IO],
+  snapshotJobService: SnapshotJobService[IO]
 ):
 
   def routes(
@@ -41,6 +43,8 @@ case class Routes(
       routesOnOff(onOffState)
     ) <+> corsRoutes(
       taskSubmitRoutes
+    ) <+> corsRoutes(
+      taskSnapshotRoutes
     ) <+> staticAssetRoutes <+> indexFallbackRoute
 
   private def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
@@ -89,6 +93,11 @@ case class Routes(
   private val taskSubmitRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
     case req @ POST -> Root / "api" / "tasksubmit" =>
       taskOrderService.respond(req)
+  }
+
+  private val taskSnapshotRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
+    case GET -> Root / "api" / "tasks" =>
+      snapshotJobService.snapshot.flatMap(Ok(_))
   }
 
   private def corsRoutes(routes: HttpRoutes[IO]): HttpRoutes[IO] =
@@ -157,7 +166,11 @@ case class Routes(
       .in("api" / "tasksubmit")
       .in(jsonBody[TaskOrderRequest])
       .out(jsonBody[JobDto])
-      .name("Submit task")
+      .name("Submit task"),
+    endpoint.get
+      .in("api" / "tasks")
+      .out(jsonBody[List[JobDto]])
+      .name("Get task snapshot")
   )
 
   private val swaggerRoutes: HttpRoutes[IO] =
