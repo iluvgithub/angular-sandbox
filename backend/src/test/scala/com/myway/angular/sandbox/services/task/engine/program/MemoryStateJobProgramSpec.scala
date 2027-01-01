@@ -75,3 +75,25 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
     val result: IO[Option[Running[IO]]] = state.complete(completed)._2
 
     result.attempt.map(_.swap.toOption.map(_.getMessage) shouldBe Some(s"No running:$jobId "))
+
+  test("snapshot reports scheduled, running, and completed jobs"):
+    val jobId    = generateId
+    val queued   = scheduled(jobId)
+    val finished = Completed[IO](jobId, Outcome.Succeeded(IO.unit))
+
+    for
+      ref               <- Ref.of[IO, StateJob[IO]](state)
+      initial           <- ref.get.map(_.snapshot)
+      _                 <- ref.flatModify(_.enqueue(queued))
+      scheduledSnapshot <- ref.get.map(_.snapshot)
+      _                 <- ref.flatModify(_.dequeue)
+      runningJob        <- running(jobId)
+      _                 <- ref.flatModify(_.addRunning(runningJob))
+      runningSnapshot   <- ref.get.map(_.snapshot)
+      _                 <- ref.flatModify(_.complete(finished))
+      completedSnapshot <- ref.get.map(_.snapshot)
+    yield
+      initial shouldBe empty
+      scheduledSnapshot shouldBe List(queued)
+      runningSnapshot shouldBe List(runningJob)
+      completedSnapshot shouldBe List(finished)

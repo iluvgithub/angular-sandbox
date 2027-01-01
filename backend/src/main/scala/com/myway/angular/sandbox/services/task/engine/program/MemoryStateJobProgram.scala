@@ -9,6 +9,9 @@ case class MemoryStateJobProgram[F[_]: [G[_]] =>> MonadError[G, Throwable]](
   completedJobs: Chain[Completed[F]] = Chain.empty[Completed[F]]
 ) extends StateJob[F]:
 
+  override def snapshot: List[Job[F]] =
+    scheduledJobs.toList ++ runningJobs.values.toList ++ completedJobs.toList
+
   override def enqueue(job: Scheduled[F]): (StateJob[F], F[Unit]) =
     (this.copy(scheduledJobs = scheduledJobs :+ job), MonadError[F, Throwable].pure(()))
 
@@ -31,7 +34,10 @@ case class MemoryStateJobProgram[F[_]: [G[_]] =>> MonadError[G, Throwable]](
       case None =>
         this -> raiseError(s"No running:${job.id} ")
       case Some(r) =>
-        this.copy(runningJobs = runningJobs - job.id) -> MonadError[F, Throwable].pure(Some(r))
+        this.copy(
+          runningJobs = runningJobs - job.id,
+          completedJobs = completedJobs :+ job
+        ) -> MonadError[F, Throwable].pure(Some(r))
     }
 
   private def raiseError[A](message: String): F[A] =
