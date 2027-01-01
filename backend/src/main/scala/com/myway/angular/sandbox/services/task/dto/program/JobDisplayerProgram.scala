@@ -11,11 +11,11 @@ object JobDisplayerProgram:
     new JobDisplayer[F]:
       override def convert(job: Job[F]): JobDto =
         job match
-          case Scheduled(id, _)  => ScheduledDto(id.uuid)
-          case Running(id, _, _) => RunningDto(id.uuid)
-          case Completed(id, outcome) =>
+          case Scheduled(id, createdAt, _)  => ScheduledDto(id.uuid, createdAt)
+          case Running(id, createdAt, _, _) => RunningDto(id.uuid, createdAt)
+          case Completed(id, createdAt, outcome) =>
             val completionStatus: JobStatus = outcome match
               case Outcome.Succeeded(_) => JobStatus.JobFinished
               case Outcome.Errored(_)   => JobStatus.JobError
               case Outcome.Canceled()   => JobStatus.JobCancelled
-            CompletedDto(id.uuid, completionStatus)
+            CompletedDto(id.uuid, createdAt, completionStatus)

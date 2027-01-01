@@ -12,6 +12,7 @@ import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.implicits.*
 import org.scalatest.matchers.should.Matchers
 
+import java.time.Instant
 import java.util.UUID
 
 class TaskOrderServiceSpec extends CatsEffectSuite with Matchers:
@@ -19,8 +20,9 @@ class TaskOrderServiceSpec extends CatsEffectSuite with Matchers:
   test("respond decodes a JSON task order and returns the scheduled job DTO") {
     val request = Request[IO](Method.POST, uri"/api/tasksubmit")
       .withEntity(TaskOrderRequest("Prepare the release"))
-    val uuid: UUID                               = UUID.randomUUID()
-    val scheduler: IO[Unit] => IO[Scheduled[IO]] = io => IO(Scheduled[IO](JobId(uuid), io))
+    val uuid: UUID = UUID.randomUUID()
+    val scheduler: IO[Unit] => IO[Scheduled[IO]] =
+      io => IO(Scheduled(JobId(uuid), Instant.EPOCH, io))
     val service = TaskOrderServiceInstance(
       scheduler,
       JobDisplayerProgram[IO],

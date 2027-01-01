@@ -4,15 +4,14 @@ import com.myway.angular.sandbox.services.task.engine.dsl.*
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, JobRunnerProgram, MemoryStateJobProgram}
 import fs2.Stream
-
+import cats.effect.kernel.Clock
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
-
 object TaskRunnerMain extends IOApp.Simple:
 
   private val nbTasks: Int                       = 100
   private val nbParallel: Int                    = 4
   private val taskDuration: FiniteDuration       = 400.millis
-  private val jobFactory: JobFactory[IO]         = JobFactoryProgram(IoTaskStarter)
+  private val jobFactory: JobFactory[IO]         = JobFactoryProgram(IoTaskStarter, Clock[IO]())
   private val pulsePeriod: FiniteDuration        = 10.millis
   private val taskCreationPeriod: FiniteDuration = 100.millis
 

@@ -9,6 +9,7 @@ export interface TaskOrderRequest {
 export interface JobDto {
   id: string;
   status: string;
+  createdAt: string;
 }
 
 @Injectable({ providedIn: 'root' })

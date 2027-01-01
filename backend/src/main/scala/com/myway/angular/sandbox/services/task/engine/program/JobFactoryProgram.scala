@@ -2,7 +2,7 @@ package com.myway.angular.sandbox.services.task.engine.program
 
 import cats.Monad
 import cats.effect.kernel.{GenConcurrent, MonadCancel}
-import cats.effect.{Deferred, Outcome, Ref}
+import cats.effect.{Clock, Deferred, Outcome, Ref}
 import cats.syntax.all.*
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 
@@ -10,14 +10,16 @@ import java.util.UUID
 
 object JobFactoryProgram:
 
-  def apply[F[_]: Monad](taskStarter: TaskStarter[F])(using
+  def apply[F[_]: Monad](taskStarter: TaskStarter[F], clock: Clock[F])(using
     F: GenConcurrent[F, ?]
   ): JobFactory[F] =
     new JobFactory[F]:
 
       override def create[A](task: F[A]): F[Scheduled[F]] =
-        for id <- summon[Monad[F]].pure(JobId(UUID.randomUUID()))
-        yield Scheduled(id, task.map(_ => ()))
+        for
+          id        <- summon[Monad[F]].pure(JobId(UUID.randomUUID()))
+          createdAt <- clock.realTimeInstant
+        yield Scheduled(id, createdAt, task.map(_ => ()))
 
       override def start(scheduled: Scheduled[F]): F[Running[F]] =
         for
@@ -26,14 +28,16 @@ object JobFactoryProgram:
             scheduled.task, //
             out => deferredOut.complete(out).map(_ => ())
           )
-        yield Running(scheduled.id, fiber, deferredOut)
+        yield Running(scheduled.id, scheduled.createdAt, fiber, deferredOut)
 
       override def await(running: Running[F]): F[Completed[F]] =
-        running.deferredOutcome.get.map(outcome => Completed(running.id, outcome))
+        running.deferredOutcome.get.map(outcome =>
+          Completed(running.id, running.createdAt, outcome)
+        )
 
       override def cancel(running: Running[F]): F[Completed[F]] =
         for _ <- running.fiber.cancel
-        yield Completed(running.id, Outcome.Canceled())
+        yield Completed(running.id, running.createdAt, Outcome.Canceled())
 
   def decorate[F[_]](jobFactory: JobFactory[F], ref: Ref[F, StateJob[F]])(using
     F: MonadCancel[F, Throwable]

@@ -12,6 +12,7 @@ import com.myway.angular.sandbox.services.task.SnapshotJobService
 import com.myway.angular.sandbox.services.task.RealTimeJobService
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
+import com.myway.angular.sandbox.services.task.dto.dsl.JobDto.given
 import fs2.concurrent.Topic
 import io.circe.generic.auto.*
 import io.circe.syntax.*

@@ -1,17 +1,19 @@
 package com.myway.angular.sandbox.services.task.engine.program
 
+import cats.effect.kernel.Clock
 import cats.effect.testkit.TestControl
 import cats.effect.{IO, Outcome, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.{JobFactory, JobId}
 import com.myway.angular.sandbox.services.task.engine.interpreter.*
 import munit.CatsEffectSuite
 import org.scalatest.matchers.should.Matchers
+import cats.effect.kernel.Clock
 
 import scala.concurrent.duration.*
 
 class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
 
-  val factory: JobFactory[IO] = JobFactoryProgram(IoTaskStarter)
+  val factory: JobFactory[IO] = JobFactoryProgram(IoTaskStarter, Clock[IO]())
 
   test("create assigns an id and preserves the task effects"):
     for

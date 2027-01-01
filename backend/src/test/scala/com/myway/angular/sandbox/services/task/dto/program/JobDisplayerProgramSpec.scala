@@ -6,6 +6,7 @@ import com.myway.angular.sandbox.services.task.engine.dsl.*
 import munit.CatsEffectSuite
 import org.scalatest.matchers.should.Matchers
 
+import java.time.Instant
 import java.util.UUID
 
 class JobDisplayerProgramSpec extends CatsEffectSuite with Matchers:
@@ -14,17 +15,19 @@ class JobDisplayerProgramSpec extends CatsEffectSuite with Matchers:
   private val id        = JobId(UUID.randomUUID())
 
   test("converts scheduled and running jobs"):
-    val scheduled = Scheduled[IO](id, IO.unit)
-    val running   = Running[IO](id, null, null)
+    val scheduled = Scheduled[IO](id, Instant.EPOCH, IO.unit)
+    val running   = Running[IO](id, Instant.EPOCH, null, null)
 
-    displayer.convert(scheduled) shouldBe ScheduledDto(id.uuid)
-    displayer.convert(running) shouldBe RunningDto(id.uuid)
+    displayer.convert(scheduled) shouldBe ScheduledDto(id.uuid, Instant.EPOCH)
+    displayer.convert(running) shouldBe RunningDto(id.uuid, Instant.EPOCH)
 
   test("converts completed outcomes to their display statuses"):
-    val succeeded = Completed[IO](id, Outcome.Succeeded(IO.unit))
-    val errored   = Completed[IO](id, Outcome.Errored(new RuntimeException("failed")))
-    val canceled  = Completed[IO](id, Outcome.Canceled())
+    val succeeded = Completed[IO](id, Instant.EPOCH, Outcome.Succeeded(IO.unit))
+    val errored  = Completed[IO](id, Instant.EPOCH, Outcome.Errored(new RuntimeException("failed")))
+    val canceled = Completed[IO](id, Instant.EPOCH, Outcome.Canceled())
 
-    displayer.convert(succeeded) shouldBe CompletedDto(id.uuid, JobStatus.JobFinished)
-    displayer.convert(errored) shouldBe CompletedDto(id.uuid, JobStatus.JobError)
-    displayer.convert(canceled) shouldBe CompletedDto(id.uuid, JobStatus.JobCancelled)
+    displayer
+      .convert(succeeded) shouldBe CompletedDto(id.uuid, Instant.EPOCH, JobStatus.JobFinished)
+    displayer.convert(errored) shouldBe CompletedDto(id.uuid, Instant.EPOCH, JobStatus.JobError)
+    displayer
+      .convert(canceled) shouldBe CompletedDto(id.uuid, Instant.EPOCH, JobStatus.JobCancelled)

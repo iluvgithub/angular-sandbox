@@ -56,11 +56,6 @@ export class TaskCommandComponent implements OnInit, OnDestroy {
   }
 
   private upsertJob(job: JobDto): void {
-    const index = this.jobs.findIndex((existing) => existing.id === job.id);
-    if (index < 0) {
-      this.jobs = [job, ...this.jobs];
-    } else {
-      this.jobs = this.jobs.map((existing) => existing.id === job.id ? job : existing);
-    }
+    this.jobs = [job, ...this.jobs.filter((existing) => existing.id !== job.id)];
   }
 }

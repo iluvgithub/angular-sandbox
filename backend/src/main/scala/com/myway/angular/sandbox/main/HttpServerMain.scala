@@ -36,7 +36,7 @@ object HttpServerMain extends IOApp.Simple:
       onOffState <- OnOffState.create
       refState   <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       jobDisplayer = JobDisplayerProgram[IO]
-      jobFactory   = JobFactoryProgram(IoTaskStarter)
+      jobFactory   = JobFactoryProgram(IoTaskStarter, Clock[IO]())
       runner       = JobRunnerProgram(jobFactory, refState, nbParallel)
       scheduler    = runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))
 
