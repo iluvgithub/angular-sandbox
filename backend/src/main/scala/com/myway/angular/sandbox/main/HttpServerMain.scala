@@ -82,8 +82,7 @@ object HttpServerMain extends IOApp.Simple:
 
   private def makePulse[F[_]: Temporal](duration: FiniteDuration): Stream[F, Int] =
     Stream
-      .iterate(0)
-      .map(_ + 1)
+      .iterate(0)(_ + 1)
       .evalMap(i => Temporal[F].sleep(duration).as(i))
 
   private def publishJob[F[_]](
