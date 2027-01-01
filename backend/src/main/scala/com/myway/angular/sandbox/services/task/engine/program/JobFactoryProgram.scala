@@ -15,11 +15,11 @@ object JobFactoryProgram:
   ): JobFactory[F] =
     new JobFactory[F]:
 
-      override def create[A](task: F[A]): F[Scheduled[F]] =
+      override def create[A](task: F[A], functionalId: String): F[Scheduled[F]] =
         for
           id        <- summon[Monad[F]].pure(JobId(UUID.randomUUID()))
           createdAt <- clock.realTimeInstant
-        yield Scheduled(id, createdAt, task.map(_ => ()))
+        yield Scheduled(id, functionalId, createdAt, task.map(_ => ()))
 
       override def start(scheduled: Scheduled[F]): F[Running[F]] =
         for
@@ -28,16 +28,16 @@ object JobFactoryProgram:
             scheduled.task, //
             out => deferredOut.complete(out).map(_ => ())
           )
-        yield Running(scheduled.id, scheduled.createdAt, fiber, deferredOut)
+        yield Running(scheduled.id, scheduled.functionalId, scheduled.createdAt, fiber, deferredOut)
 
       override def await(running: Running[F]): F[Completed[F]] =
         running.deferredOutcome.get.map(outcome =>
-          Completed(running.id, running.createdAt, outcome)
+          Completed(running.id, running.functionalId, running.createdAt, outcome)
         )
 
       override def cancel(running: Running[F]): F[Completed[F]] =
         for _ <- running.fiber.cancel
-        yield Completed(running.id, running.createdAt, Outcome.Canceled())
+        yield Completed(running.id, running.functionalId, running.createdAt, Outcome.Canceled())
 
   def decorate[F[_]](jobFactory: JobFactory[F], ref: Ref[F, StateJob[F]])(using
     F: MonadCancel[F, Throwable]
@@ -50,9 +50,9 @@ object JobFactoryProgram:
             else F.raiseError[Unit](new RuntimeException())
         yield ()
 
-      override def create[A](task: F[A]): F[Scheduled[F]] =
+      override def create[A](task: F[A], functionalId: String): F[Scheduled[F]] =
         for
-          sch <- jobFactory.create(task)
+          sch <- jobFactory.create(task, functionalId)
           _   <- ref.flatModify(_.enqueue(sch))
           _   <- F.pure(s"cannot create job:${sch.id}")
         yield sch

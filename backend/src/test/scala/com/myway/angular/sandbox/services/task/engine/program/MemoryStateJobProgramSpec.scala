@@ -10,13 +10,13 @@ import java.util.UUID
 
 class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
 
-  private def scheduled(id: JobId): Scheduled[IO] = Scheduled(id, Instant.EPOCH, IO.unit)
+  private def scheduled(id: JobId): Scheduled[IO] = Scheduled(id, "", Instant.EPOCH, IO.unit)
 
   private def running(id: JobId): IO[Running[IO]] =
     for
       fiber   <- IO.unit.start
       outcome <- Deferred[IO, Outcome[IO, Throwable, Unit]]
-    yield Running(id, Instant.EPOCH, fiber, outcome)
+    yield Running(id, "", Instant.EPOCH, fiber, outcome)
 
   private def generateId: JobId = JobId(UUID.randomUUID())
 
@@ -45,7 +45,7 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
       ref        <- Ref.of[IO, StateJob[IO]](state)
       runningJob <- running(jobId)
       _          <- ref.flatModify(_.addRunning(runningJob))
-      opt        <- ref.flatModify(_.complete(Completed(jobId, Instant.EPOCH, null)))
+      opt        <- ref.flatModify(_.complete(Completed(jobId, "", Instant.EPOCH, null)))
     yield
       opt.isDefined shouldBe true
       opt.get.id shouldBe jobId
@@ -65,14 +65,14 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
       ref        <- Ref.of[IO, StateJob[IO]](state)
       runningJob <- running(job)
       _          <- ref.flatModify(_.addRunning(runningJob))
-      completed = Completed[IO](job, Instant.EPOCH, Outcome.Canceled())
+      completed = Completed[IO](job, "", Instant.EPOCH, Outcome.Canceled())
       removed <- ref.flatModify(_.complete(completed))
     yield removed shouldBe Some(runningJob)
 
   test("complete fails when the job is not running"):
-    val jobId                           = generateId
-    val state: StateJob[IO]             = MemoryStateJobProgram[IO]()
-    val completed: Completed[IO]        = Completed[IO](jobId, Instant.EPOCH, Outcome.Canceled())
+    val jobId                    = generateId
+    val state: StateJob[IO]      = MemoryStateJobProgram[IO]()
+    val completed: Completed[IO] = Completed[IO](jobId, "", Instant.EPOCH, Outcome.Canceled())
     val result: IO[Option[Running[IO]]] = state.complete(completed)._2
 
     result.attempt.map(_.swap.toOption.map(_.getMessage) shouldBe Some(s"No running:$jobId "))
@@ -80,7 +80,7 @@ class MemoryStateJobProgramSpec extends CatsEffectSuite with Matchers:
   test("snapshot reports scheduled, running, and completed jobs"):
     val jobId    = generateId
     val queued   = scheduled(jobId)
-    val finished = Completed[IO](jobId, Instant.EPOCH, Outcome.Succeeded(IO.unit))
+    val finished = Completed[IO](jobId, "", Instant.EPOCH, Outcome.Succeeded(IO.unit))
 
     for
       ref               <- Ref.of[IO, StateJob[IO]](state)

@@ -27,7 +27,7 @@ class SnapshotJobServiceSpec extends CatsEffectSuite with Matchers:
     for
       state <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       jobFactory: JobFactory[IO] = JobFactoryProgram(IoTaskStarter, clock)
-      scheduled <- jobFactory.create(IO.unit)
+      scheduled <- jobFactory.create(IO.unit, "")
       _         <- state.flatModify(_.enqueue(scheduled))
       service = SnapshotJobServiceInstance(state, JobDisplayerProgram[IO])
       jobs <- service.snapshot

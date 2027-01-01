@@ -15,9 +15,12 @@ object JobRunnerProgram:
   )(using F: Concurrent[F]): JobRunner[F] =
     new JobRunner[F]:
 
-      override def schedule[A](onSchedule: Scheduled[F] => F[Unit])(fa: F[A]): F[Scheduled[F]] =
+      override def schedule[A](onSchedule: Scheduled[F] => F[Unit])(
+        fa: F[A],
+        functionalId: String
+      ): F[Scheduled[F]] =
         for
-          scheduled <- jobFactory.create(fa)
+          scheduled <- jobFactory.create(fa, functionalId)
           _         <- refStateJob.flatModify(_.enqueue(scheduled)) >> onSchedule(scheduled)
         yield scheduled
 

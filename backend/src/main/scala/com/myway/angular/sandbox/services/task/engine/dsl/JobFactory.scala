@@ -2,7 +2,7 @@ package com.myway.angular.sandbox.services.task.engine.dsl
 
 trait JobFactory[F[_]]:
 
-  def create[A](task: F[A]): F[Scheduled[F]]
+  def create[A](task: F[A], functionalId: String): F[Scheduled[F]]
 
   def start(scheduled: Scheduled[F]): F[Running[F]]
 

@@ -22,7 +22,7 @@ object TaskRunnerMain extends IOApp.Simple:
       refState   <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       runner = JobRunnerProgram(jobFactory, refState, nbParallel)
 
-      scheduler = runner.schedule(onSchedule)
+      scheduler = (task: IO[Int]) => runner.schedule(onSchedule)(task)
       str       = makePulse(taskCreationPeriod).take(nbTasks).evalMap(i => scheduler(makeTask(i)))
       _ <- str.compile.drain.start // FORK
 

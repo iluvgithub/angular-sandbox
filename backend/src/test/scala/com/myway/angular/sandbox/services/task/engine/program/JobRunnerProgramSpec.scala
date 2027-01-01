@@ -22,12 +22,12 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
   val stateJob: StateJob[IO] = mock[StateJob[IO]]
 
   val jobFactory: JobFactory[IO] = mock[JobFactory[IO]]
-  val scheduled                  = Scheduled[IO](jobId, Instant.EPOCH, IO(()))
+  val scheduled                  = Scheduled[IO](jobId, "", Instant.EPOCH, IO(()))
 
   test("schedule enqueues a job which is then scheduled"):
     when(stateJob.enqueue(any())).thenReturn((stateJob, IO(())))
     when(stateJob.dequeue).thenReturn((stateJob, IO(Some(scheduled))))
-    when(jobFactory.create(any())).thenReturn(IO(scheduled))
+    when(jobFactory.create(any(), any[String])).thenReturn(IO(scheduled))
     val program =
       for
         stateRef <- Ref.of[IO, StateJob[IO]](stateJob)
@@ -62,10 +62,10 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
 
   test("schedule dequeues a job and process runs it through completion"):
     when(stateJob.dequeue).thenReturn((stateJob, IO(Some(scheduled))))
-    val running = Running[IO](jobId, Instant.EPOCH, null, null)
+    val running = Running[IO](jobId, "", Instant.EPOCH, null, null)
     when(jobFactory.start(scheduled)).thenReturn(IO(running))
     when(stateJob.addRunning(running)).thenReturn((stateJob, IO(())))
-    val completed = Completed[IO](jobId, Instant.EPOCH, null)
+    val completed = Completed[IO](jobId, "", Instant.EPOCH, null)
     when(jobFactory.await(running)).thenReturn(IO(completed))
     when(stateJob.complete(completed)).thenReturn((stateJob, IO(Some(running))))
     val program = for
@@ -96,10 +96,10 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
     }
 
   test("schedule dequeues a job and process runs it through completion with real stateJob"):
-    val running = Running[IO](jobId, Instant.EPOCH, null, null)
+    val running = Running[IO](jobId, "", Instant.EPOCH, null, null)
 
     when(stateJob.addRunning(any())).thenReturn((stateJob, IO(())))
-    val completed = Completed[IO](jobId, Instant.EPOCH, null)
+    val completed = Completed[IO](jobId, "", Instant.EPOCH, null)
     when(stateJob.complete(any())).thenReturn((stateJob, IO(Some(running))))
     val program = for
       runningRef   <- Ref.of[IO, Int](0)
@@ -109,7 +109,7 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
         when(stateJob.dequeue).thenReturn(
           (
             stateJob,
-            IO(Some(Scheduled[IO](jobId, Instant.EPOCH, taskRunsRef.update(_ + 1))))
+            IO(Some(Scheduled[IO](jobId, "", Instant.EPOCH, taskRunsRef.update(_ + 1))))
           )
         )
       )

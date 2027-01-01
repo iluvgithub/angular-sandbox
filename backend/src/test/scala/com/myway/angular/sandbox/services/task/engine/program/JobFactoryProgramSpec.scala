@@ -18,7 +18,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
   test("create assigns an id and preserves the task effects"):
     for
       counter   <- Ref.of[IO, Int](0)
-      scheduled <- factory.create(counter.update(_ + 1))
+      scheduled <- factory.create(counter.update(_ + 1), "")
       runCount0 <- counter.get
       _         <- scheduled.task
       runCount1 <- counter.get
@@ -30,7 +30,7 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
   test("start runs the task and records its exit outcome"):
     for
       counter   <- Ref.of[IO, Int](0)
-      scheduled <- factory.create(counter.update(_ + 1))
+      scheduled <- factory.create(counter.update(_ + 1), "")
       running   <- factory.start(scheduled)
       outcome   <- running.deferredOutcome.get
       runCount1 <- counter.get
@@ -44,18 +44,21 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
   test("await returns a completed job with the recorded outcome"):
     for
       counter   <- Ref.of[IO, Int](0)
-      scheduled <- factory.create(counter.update(_ + 1))
+      scheduled <- factory.create(counter.update(_ + 1), "functionaId")
       running   <- factory.start(scheduled)
       completed <- factory.await(running)
     yield
+      scheduled.functionalId shouldBe "functionaId"
+      running.functionalId shouldBe scheduled.functionalId
       completed.id shouldBe scheduled.id
+      completed.functionalId shouldBe scheduled.functionalId
       completed.outcome match
         case Outcome.Succeeded(_) => ()
         case other                => fail(s"expected successful outcome, got $other")
 
   test("await returns an in error job with the recorded outcome"):
     for
-      scheduled <- factory.create(IO.raiseError(new RuntimeException("My mistake")))
+      scheduled <- factory.create(IO.raiseError(new RuntimeException("My mistake")), "")
       running   <- factory.start(scheduled)
       completed <- factory.await(running)
     yield
@@ -70,7 +73,8 @@ class JobFactoryProgramSpec extends CatsEffectSuite with Matchers:
         started  <- Ref.of[IO, Boolean](false)
         finished <- Ref.of[IO, Boolean](false)
         scheduled <- factory.create(
-          IO.sleep(2.seconds) >> started.set(true) >> IO.sleep(3.seconds) >> finished.set(true)
+          IO.sleep(2.seconds) >> started.set(true) >> IO.sleep(3.seconds) >> finished.set(true),
+          ""
         )
         running      <- factory.start(scheduled)
         _            <- IO.sleep(1.second)

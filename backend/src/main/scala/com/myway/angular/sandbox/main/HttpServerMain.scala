@@ -38,7 +38,8 @@ object HttpServerMain extends IOApp.Simple:
       jobDisplayer = JobDisplayerProgram[IO]
       jobFactory   = JobFactoryProgram(IoTaskStarter, Clock[IO]())
       runner       = JobRunnerProgram(jobFactory, refState, nbParallel)
-      scheduler    = runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))
+      scheduler = (task: IO[Unit]) =>
+        runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))(task)
 
       taskOrderService = TaskOrderServiceInstance(
         scheduler,

@@ -25,6 +25,7 @@ sealed trait JobDto:
   val id: UUID
   val createdAt: Instant
   val status: JobStatus
+  val functionalId: String
 
 object JobDto:
   given Encoder[Instant] = Encoder.encodeString.contramap(_.toString)
@@ -32,26 +33,30 @@ object JobDto:
 
   given Encoder[JobDto] = Encoder.instance { job =>
     Json.obj(
-      "id"        -> job.id.asJson,
-      "status"    -> job.status.asJson,
-      "createdAt" -> job.createdAt.asJson
+      "id"           -> job.id.asJson,
+      "status"       -> job.status.asJson,
+      "createdAt"    -> job.createdAt.asJson,
+      "functionalId" -> job.functionalId.asJson
     )
   }
 
 case class ScheduledDto(
   override val id: UUID,
   override val createdAt: Instant,
-  override val status: JobStatus = JobScheduled
+  override val status: JobStatus = JobScheduled,
+  override val functionalId: String = ""
 ) extends JobDto
 
 case class RunningDto(
   override val id: UUID,
   override val createdAt: Instant,
-  override val status: JobStatus = JobRunning
+  override val status: JobStatus = JobRunning,
+  override val functionalId: String = ""
 ) extends JobDto
 
 case class CompletedDto(
   override val id: UUID,
   override val createdAt: Instant,
-  override val status: JobStatus
+  override val status: JobStatus,
+  override val functionalId: String = ""
 ) extends JobDto

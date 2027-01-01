@@ -10,6 +10,7 @@ export interface JobDto {
   id: string;
   status: string;
   createdAt: string;
+  functionalId: string;
 }
 
 @Injectable({ providedIn: 'root' })
