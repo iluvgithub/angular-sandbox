@@ -1,10 +1,11 @@
 package com.myway.angular.sandbox.services.task.engine.runner
+import cats.effect.kernel.Clock
 import cats.effect.{IO, IOApp, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.*
 import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
 import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, JobRunnerProgram, MemoryStateJobProgram}
 import fs2.Stream
-import cats.effect.kernel.Clock
+
 import scala.concurrent.duration.{DurationInt, FiniteDuration}
 object TaskRunnerMain extends IOApp.Simple:
 
@@ -22,8 +23,10 @@ object TaskRunnerMain extends IOApp.Simple:
       refState   <- Ref.of[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
       runner = JobRunnerProgram(jobFactory, refState, nbParallel)
 
-      scheduler = (task: IO[Int]) => runner.schedule(onSchedule)(task)
-      str       = makePulse(taskCreationPeriod).take(nbTasks).evalMap(i => scheduler(makeTask(i)))
+      scheduler = (task: IO[Int], funId: String) => runner.schedule(onSchedule)(task, funId)
+      str = makePulse(taskCreationPeriod)
+        .take(nbTasks)
+        .evalMap(i => scheduler(makeTask(i), s"FunId:$i"))
       _ <- str.compile.drain.start // FORK
 
       processor = runner.process(onRunning, c => refNbTasks.update(_ + 1) >> onComplete(c))
@@ -36,18 +39,18 @@ object TaskRunnerMain extends IOApp.Simple:
     yield ()
 
   private def makePulse(duration: FiniteDuration): Stream[IO, Int] =
-    Stream.constant(0).map(_ + 1).evalMap(i => IO.sleep(duration) >> IO(i))
+    Stream.iterate(0)(_ + 1).evalMap(i => IO.sleep(duration) >> IO(i))
 
   private def makeTask(i: Int): IO[Int] = IO.sleep(taskDuration) >> IO(i)
 
   private val onSchedule: Scheduled[IO] => IO[Unit] = scheduled =>
-    IO.println(s"Scheduled job${scheduled.id}")
+    IO.println(s"Scheduled job${scheduled.id}. funcId[${scheduled.functionalId}]")
 
   private val onRunning: Running[IO] => IO[Unit] = running =>
-    IO.println(s"Start running job${running.id}")
+    IO.println(s"Start running job${running.id}. funcId[${running.functionalId}]")
 
   private val onComplete: Completed[IO] => IO[Unit] = complete =>
-    IO.println(s"Complete job${complete.id}")
+    IO.println(s"Complete job${complete.id}. func[${complete.functionalId}]")
 
   private def waitUntilComplete(refNbTasks: Ref[IO, Int]): IO[Unit] =
     for

@@ -4,7 +4,7 @@ trait JobRunner[F[_]]:
 
   def schedule[A](onSchedule: Scheduled[F] => F[Unit])(
     fa: F[A],
-    functionalId: String = ""
+    functionalId: String
   ): F[Scheduled[F]]
 
   def process(

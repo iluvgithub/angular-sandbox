@@ -1,5 +1,6 @@
 package com.myway.angular.sandbox.services.task.engine.program
 
+import cats.effect.kernel.Clock
 import cats.effect.kernel.Outcome.Succeeded
 import cats.effect.testkit.TestControl
 import cats.effect.{IO, Ref}
@@ -11,7 +12,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchersSugar.any
 import org.mockito.MockitoSugar.{mock, verify, when}
 import org.scalatest.matchers.should.Matchers
-import cats.effect.kernel.Clock
+
 import java.time.Instant
 import java.util.UUID
 import scala.concurrent.duration.DurationInt
@@ -34,7 +35,7 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
         runner = JobRunnerProgram(jobFactory, stateRef, 1)
         scheduledRef <- Ref.of[IO, Int](0)
         scheduledFiber <- runner
-          .schedule(_ => IO.sleep(300.millis) >> scheduledRef.update(_ + 1))(IO(()))
+          .schedule(_ => IO.sleep(300.millis) >> scheduledRef.update(_ + 1))(IO(()), "")
           .start // fork
         scheduleCount0   <- scheduledRef.get
         _                <- IO.sleep(400.millis)

@@ -21,8 +21,8 @@ class TaskOrderServiceSpec extends CatsEffectSuite with Matchers:
     val request = Request[IO](Method.POST, uri"/api/tasksubmit")
       .withEntity(TaskOrderRequest("Prepare the release"))
     val uuid: UUID = UUID.randomUUID()
-    val scheduler: IO[Unit] => IO[Scheduled[IO]] =
-      io => IO(Scheduled(JobId(uuid), "", Instant.EPOCH, io))
+    val scheduler: (IO[Unit], String) => IO[Scheduled[IO]] =
+      (io, funId) => IO(Scheduled(JobId(uuid), funId, Instant.EPOCH, io))
     val service = TaskOrderServiceInstance(
       scheduler,
       JobDisplayerProgram[IO],

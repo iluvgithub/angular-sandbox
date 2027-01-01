@@ -1,7 +1,7 @@
 package com.myway.angular.sandbox.services.task
 
 import fs2.concurrent.Topic
-import cats.effect.Concurrent
+import cats.effect.{Concurrent, IO}
 import cats.syntax.all.*
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.{JobDisplayer, JobDto}
@@ -22,7 +22,7 @@ object TaskOrderServiceInstance {
     jsonOf[F, TaskOrderRequest]
 
   def apply[F[_]: Concurrent](
-    scheduler: F[Unit] => F[Scheduled[F]],
+    scheduler: (F[Unit], String) => F[Scheduled[F]],
     jobDisplayer: JobDisplayer[F],
     taskFactory: TaskOrderRequest => F[Unit]
   ): TaskOrderService[F] =
@@ -36,7 +36,7 @@ object TaskOrderServiceInstance {
 
         for
           taskOrderRequest <- req.as[TaskOrderRequest]
-          scheduled        <- scheduler(taskFactory(taskOrderRequest))
-          response         <- Ok(jobDisplayer.convert(scheduled).asJson)
+          scheduled <- scheduler(taskFactory(taskOrderRequest), taskOrderRequest.taskDescription)
+          response  <- Ok(jobDisplayer.convert(scheduled).asJson)
         yield response
 }

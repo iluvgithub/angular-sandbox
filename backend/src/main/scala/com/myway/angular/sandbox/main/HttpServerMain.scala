@@ -38,8 +38,8 @@ object HttpServerMain extends IOApp.Simple:
       jobDisplayer = JobDisplayerProgram[IO]
       jobFactory   = JobFactoryProgram(IoTaskStarter, Clock[IO]())
       runner       = JobRunnerProgram(jobFactory, refState, nbParallel)
-      scheduler = (task: IO[Unit]) =>
-        runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))(task)
+      scheduler = (task: IO[Unit], funId: String) =>
+        runner.schedule[Unit](job => publishJob(jobEvents, job) *> onSchedule(job))(task, funId)
 
       taskOrderService = TaskOrderServiceInstance(
         scheduler,
@@ -82,7 +82,7 @@ object HttpServerMain extends IOApp.Simple:
 
   private def makePulse[F[_]: Temporal](duration: FiniteDuration): Stream[F, Int] =
     Stream
-      .constant(0)
+      .iterate(0)
       .map(_ + 1)
       .evalMap(i => Temporal[F].sleep(duration).as(i))
 
