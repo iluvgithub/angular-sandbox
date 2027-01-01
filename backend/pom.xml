@@ -24,7 +24,7 @@
     <logback.version>1.4.14</logback.version>
     <munit.version>1.0.0</munit.version>
     <munit.cats.effect.version>2.0.0</munit.cats.effect.version>
-    <main.class>com.myway.angular.sandbox.main.Main</main.class>
+    <main.class>com.myway.angular.sandbox.main.HttpServerMain</main.class>
     <mockito.version>2.2.3</mockito.version>
     <mockito.core.version>5.23.0</mockito.core.version>
     <spotless.version>3.8.0</spotless.version>
