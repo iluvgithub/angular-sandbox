@@ -5,6 +5,7 @@ import cats.syntax.all.*
 import com.myway.angular.sandbox.services.chat.ChatService
 import com.myway.angular.sandbox.services.grid.RandomValueGridService
 import com.myway.angular.sandbox.services.onoffstream.OnOffState
+import com.myway.angular.sandbox.services.task.TaskOrderService
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
 import fs2.concurrent.Topic
 import munit.CatsEffectSuite
@@ -30,6 +31,7 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     upperCase: UpperCaseService,
     grid: RandomValueGridService,
     chat: ChatService,
+    taskOrder: TaskOrderService[IO],
     routes: Routes,
     onOffState: OnOffState
   )
@@ -40,8 +42,9 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
     val upperCase  = mock[UpperCaseService]
     val grid       = mock[RandomValueGridService]
     val chat       = mock[ChatService]
+    val taskOrder  = mock[TaskOrderService[IO]]
     val onOffState = mock[OnOffState]
-    Mocks(upperCase, grid, chat, Routes(upperCase, grid, chat), onOffState)
+    Mocks(upperCase, grid, chat, taskOrder, Routes(upperCase, grid, chat, taskOrder), onOffState)
   }
 
   test(
@@ -166,5 +169,19 @@ class RoutesTest extends CatsEffectSuite with IdiomaticMockito with ArgumentMatc
       m.upperCase wasNever called
       m.grid wasNever called
       m.chat wasNever called
+    }
+  }
+
+  test("POST /api/tasksubmit delegates to the injected TaskOrderService") {
+    val m   = newMocks()
+    val req = Request[IO](Method.POST, uri"/api/tasksubmit")
+    m.taskOrder.respond(req) returns IO.pure(Response[IO](Status.Ok))
+
+    for
+      topics <- buildTopics
+      resp   <- m.routes.routes(topics, m.onOffState).orNotFound(req)
+    yield {
+      assertEquals(resp.status, Status.Ok)
+      m.taskOrder.respond(req) was called
     }
   }
