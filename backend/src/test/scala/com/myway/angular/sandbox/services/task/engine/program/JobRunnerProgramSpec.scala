@@ -1,5 +1,6 @@
 package com.myway.angular.sandbox.services.task.engine.program
 
+import cats.effect.kernel.Outcome.Succeeded
 import cats.effect.testkit.TestControl
 import cats.effect.{IO, Ref}
 import com.myway.angular.sandbox.services.task.engine.dsl.*
@@ -31,24 +32,31 @@ class JobRunnerProgramSpec extends CatsEffectSuite with Matchers:
         stateRef <- Ref.of[IO, StateJob[IO]](stateJob)
         runner = JobRunnerProgram(jobFactory, stateRef, 1)
         scheduledRef <- Ref.of[IO, Int](0)
-        _ <- runner
+        scheduledFiber <- runner
           .schedule(_ => IO.sleep(300.millis) >> scheduledRef.update(_ + 1))(IO(()))
           .start // fork
-        scheduleCount0 <- scheduledRef.get
-        _              <- IO.sleep(400.millis)
-        scheduleCount1 <- scheduledRef.get
-        optScheduled   <- stateRef.get.flatMap(_.dequeue._2)
+        scheduleCount0   <- scheduledRef.get
+        _                <- IO.sleep(400.millis)
+        scheduleCount1   <- scheduledRef.get
+        optScheduled     <- stateRef.get.flatMap(_.dequeue._2)
+        outcomeScheduled <- scheduledFiber.join
+        scheduledOpt <- outcomeScheduled match {
+          case Succeeded(fo) => fo.map(Some(_))
+          case _             => IO(None)
+        }
       yield
         val enqueuedJob = ArgumentCaptor.forClass(classOf[Scheduled[IO]])
         verify(stateJob).enqueue(enqueuedJob.capture())
-        (scheduleCount0, scheduleCount1, optScheduled, enqueuedJob.getValue.id)
+        (scheduleCount0, scheduleCount1, optScheduled, enqueuedJob.getValue.id, scheduledOpt)
 
     TestControl.executeEmbed(program).map {
-      case (scheduleCount0, scheduleCount1, optScheduled, enqueuedJobId) =>
+      case (scheduleCount0, scheduleCount1, optScheduled, enqueuedJobId, scheduledOpt) =>
         scheduleCount0 shouldBe 0
         scheduleCount1 shouldBe 1
         optScheduled.isDefined shouldBe true
         enqueuedJobId shouldBe jobId
+        scheduledOpt.isDefined shouldBe true
+        scheduledOpt.get.id shouldBe jobId
     }
 
   test("schedule dequeues a job and process runs it through completion"):
