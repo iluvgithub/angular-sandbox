@@ -1,40 +1,51 @@
 package com.myway.angular.sandbox.server
 
-import cats.effect._
-import cats.syntax.semigroupk._
+import cats.effect.*
+import cats.syntax.semigroupk.*
 import com.myway.angular.sandbox.services.chat.ChatService
 import com.myway.angular.sandbox.services.grid.RandomValueGridService
 import com.myway.angular.sandbox.services.grid.RandomValueGridServiceInstance.{ColsParam, RowsParam}
 import com.myway.angular.sandbox.services.onoffstream.{OnOffState, OnOffStateUtil}
 import com.myway.angular.sandbox.services.uppercase.UpperCaseService
-import com.myway.angular.sandbox.services.task.TaskOrderServiceInstance
+import com.myway.angular.sandbox.services.task.TaskOrderService
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
-import com.myway.angular.sandbox.services.task.engine.interpreter.IoTaskStarter
-import com.myway.angular.sandbox.services.task.engine.program.{JobFactoryProgram, MemoryStateJobProgram}
-import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
 import fs2.concurrent.Topic
-import io.circe.generic.auto._
-import io.circe.syntax._
-import org.http4s._
+import io.circe.generic.auto.*
+import io.circe.syntax.*
+import org.http4s.*
 import org.http4s.circe.CirceEntityCodec.circeEntityEncoder
-import org.http4s.circe._
-import org.http4s.dsl.io._
+import org.http4s.circe.*
+import org.http4s.dsl.io.*
 import org.http4s.headers.`Content-Type`
 import org.http4s.server.middleware.CORS
 import org.http4s.server.staticcontent.resourceServiceBuilder
-import sttp.tapir._
-import sttp.tapir.generic.auto._
-import sttp.tapir.json.circe._
+import sttp.tapir.*
+import sttp.tapir.generic.auto.*
+import sttp.tapir.json.circe.*
 import sttp.tapir.server.http4s.Http4sServerInterpreter
 import sttp.tapir.swagger.bundle.SwaggerInterpreter
+
 
 case class Routes(
   upperCaseService: UpperCaseService,
   randomValueGridService: RandomValueGridService,
-  chatService: ChatService
+  chatService: ChatService,
+  taskOrderService: TaskOrderService[IO]
 ):
-  def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
+
+  def routes(
+              topicsMap: Map[String, Topic[IO, String]],
+              onOffState: OnOffState
+            ): HttpRoutes[IO] =
+    swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
+      routesOnOff(onOffState)
+    ) <+> corsRoutes(
+      taskSubmitRoutes
+    ) <+> staticAssetRoutes <+> indexFallbackRoute
+
+
+  private def apiRoutes(topicsMap: Map[String, Topic[IO, String]]): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
 
       case GET -> Root / "api" / "stream" :? RowsParam(rowsParam) +& ColsParam(
@@ -58,7 +69,7 @@ case class Routes(
 
     }
 
-  def routesOnOff(state: OnOffState): HttpRoutes[IO] =
+  private def routesOnOff(state: OnOffState): HttpRoutes[IO] =
     HttpRoutes.of[IO] {
 
       // GET /api/onstream/ -> IO[Response[IO]]
@@ -76,11 +87,6 @@ case class Routes(
       case GET -> Root / "api" / "ison" =>
         state.isOn.flatMap(b => Ok(Map("status" -> b)))
     }
-
-  private val taskOrderService = TaskOrderServiceInstance(
-    JobFactoryProgram(IoTaskStarter),
-    Ref.unsafe[IO, StateJob[IO]](MemoryStateJobProgram[IO]())
-  )
 
   private val taskSubmitRoutes: HttpRoutes[IO] = HttpRoutes.of[IO] {
     case req @ POST -> Root / "api" / "tasksubmit" =>
@@ -161,13 +167,3 @@ case class Routes(
       SwaggerInterpreter()
         .fromEndpoints[IO](documentedEndpoints, "Angular Sandbox API", "1.0.0")
     )
-
-  def routes(
-    topicsMap: Map[String, Topic[IO, String]],
-    onOffState: OnOffState
-  ): HttpRoutes[IO] =
-    swaggerRoutes <+> corsRoutes(apiRoutes(topicsMap)) <+> corsRoutes(
-      routesOnOff(onOffState)
-    ) <+> corsRoutes(
-      taskSubmitRoutes
-    ) <+> staticAssetRoutes <+> indexFallbackRoute
