@@ -1,7 +1,6 @@
 package com.myway.angular.sandbox.services.task
 
 import cats.effect.{IO, Ref}
-import cats.syntax.functor.*
 import com.myway.angular.sandbox.services.task.dto.dsl.{JobDisplayer, JobDto}
 import com.myway.angular.sandbox.services.task.engine.dsl.StateJob
 
