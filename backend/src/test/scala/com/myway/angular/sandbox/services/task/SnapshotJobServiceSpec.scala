@@ -31,4 +31,4 @@ class SnapshotJobServiceSpec extends CatsEffectSuite with Matchers:
       _         <- state.flatModify(_.enqueue(scheduled))
       service = SnapshotJobServiceInstance(state, JobDisplayerProgram[IO])
       jobs <- service.snapshot
-    yield jobs shouldBe List(ScheduledDto(scheduled.id.uuid, instant))
+    yield jobs shouldBe List(ScheduledDto(scheduled.id.uuid, "", instant))

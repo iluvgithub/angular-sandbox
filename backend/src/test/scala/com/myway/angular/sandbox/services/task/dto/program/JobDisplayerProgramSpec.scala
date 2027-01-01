@@ -21,13 +21,13 @@ class JobDisplayerProgramSpec extends CatsEffectSuite with Matchers:
 
     displayer.convert(scheduled) shouldBe ScheduledDto(
       id.uuid,
-      Instant.EPOCH,
-      functionalId = functionalId
+      functionalId,
+      Instant.EPOCH
     )
     displayer.convert(running) shouldBe RunningDto(
       id.uuid,
-      Instant.EPOCH,
-      functionalId = functionalId
+      functionalId,
+      Instant.EPOCH
     )
 
   test("converts completed outcomes to their display statuses"):
@@ -42,19 +42,19 @@ class JobDisplayerProgramSpec extends CatsEffectSuite with Matchers:
 
     displayer.convert(succeeded) shouldBe CompletedDto(
       id.uuid,
+      functionalId,
       Instant.EPOCH,
-      JobStatus.JobFinished,
-      functionalId
+      JobStatus.JobFinished
     )
     displayer.convert(errored) shouldBe CompletedDto(
       id.uuid,
+      functionalId,
       Instant.EPOCH,
-      JobStatus.JobError,
-      functionalId
+      JobStatus.JobError
     )
     displayer.convert(canceled) shouldBe CompletedDto(
       id.uuid,
+      functionalId,
       Instant.EPOCH,
-      JobStatus.JobCancelled,
-      functionalId
+      JobStatus.JobCancelled
     )

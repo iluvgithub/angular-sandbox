@@ -11,7 +11,7 @@ import com.myway.angular.sandbox.services.task.TaskOrderService
 import com.myway.angular.sandbox.services.task.SnapshotJobService
 import com.myway.angular.sandbox.services.task.RealTimeJobService
 import com.myway.angular.sandbox.services.task.dto.TaskOrderRequest
-import com.myway.angular.sandbox.services.task.dto.dsl.JobDto
+import com.myway.angular.sandbox.services.task.dto.dsl.{JobDto, JobStatus}
 import com.myway.angular.sandbox.services.task.dto.dsl.JobDto.given
 import fs2.concurrent.Topic
 import io.circe.generic.auto.*
@@ -37,6 +37,9 @@ case class Routes(
   snapshotJobService: SnapshotJobService[IO],
   realTimeJobService: RealTimeJobService[IO]
 ):
+
+  private given Schema[JobStatus] =
+    Schema.derivedEnumeration[JobStatus](encode = Some((status: JobStatus) => status.status))
 
   def routes(
     topicsMap: Map[String, Topic[IO, String]],
