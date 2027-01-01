@@ -6,14 +6,19 @@ export interface TaskOrderRequest {
   taskDescription: string;
 }
 
+export interface JobDto {
+  id: string;
+  status: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TaskCommandService {
   private readonly submitUrl = '/api/tasksubmit';
 
   constructor(private readonly http: HttpClient) {}
 
-  submitTask(taskDescription: string): Observable<unknown> {
+  submitTask(taskDescription: string): Observable<JobDto> {
     const request: TaskOrderRequest = { taskDescription };
-    return this.http.post(this.submitUrl, request);
+    return this.http.post<JobDto>(this.submitUrl, request);
   }
 }

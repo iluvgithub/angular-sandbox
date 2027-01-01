@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TaskCommandService } from './task-command.service';
+import { JobDto, TaskCommandService } from './task-command.service';
 
 @Component({
   selector: 'app-task-command',
@@ -12,22 +12,23 @@ import { TaskCommandService } from './task-command.service';
 })
 export class TaskCommandComponent {
   taskDescription = '';
-  taskStatus: 'OK' | 'KO' | null = null;
+  jobs: JobDto[] = [];
+  submitError = false;
   submitting = false;
 
   constructor(private readonly taskCommandService: TaskCommandService) {}
 
   submitTask(): void {
     this.submitting = true;
-    this.taskStatus = null;
+    this.submitError = false;
 
     this.taskCommandService.submitTask(this.taskDescription).subscribe({
-      next: () => {
-        this.taskStatus = 'OK';
+      next: (job) => {
+        this.jobs = [job, ...this.jobs];
         this.submitting = false;
       },
       error: () => {
-        this.taskStatus = 'KO';
+        this.submitError = true;
         this.submitting = false;
       },
     });

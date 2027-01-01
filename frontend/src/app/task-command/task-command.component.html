@@ -15,13 +15,26 @@
     </button>
   </form>
 
+  <p *ngIf="submitError" class="error" role="alert">Task submission failed.</p>
+
   <section class="status-grid" aria-labelledby="task-status-heading">
-    <h2 id="task-status-heading">Task status</h2>
-    <div class="status-row">
-      <span>Status</span>
-      <strong [class.ok]="taskStatus === 'OK'" [class.ko]="taskStatus === 'KO'">
-        {{ taskStatus ?? '—' }}
-      </strong>
-    </div>
+    <h2 id="task-status-heading">Submitted tasks</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">UUID</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let job of jobs">
+          <td>{{ job.id }}</td>
+          <td>{{ job.status }}</td>
+        </tr>
+        <tr *ngIf="jobs.length === 0">
+          <td colspan="2">No tasks submitted yet.</td>
+        </tr>
+      </tbody>
+    </table>
   </section>
 </main>

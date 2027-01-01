@@ -47,16 +47,22 @@ button:disabled {
   font-size: 1rem;
 }
 
-.status-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
   padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid #3b4050;
 }
 
-.ok {
-  color: #43b581;
+th {
+  font-weight: 600;
 }
 
-.ko {
+.error {
   color: #ed6a72;
 }
